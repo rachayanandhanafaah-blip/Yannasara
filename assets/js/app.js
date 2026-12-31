@@ -6,6 +6,7 @@
   const { createShuffledDeck, reshuffleRemaining } = window.DeckShuffle;
   const {
     loadCardIndex,
+    getAvailableCardIds,
     getBackImage,
     preloadBackImages,
     renderCardBack,
@@ -27,6 +28,8 @@
   const state = {
     view: 'setup', // 'setup' | 'pick' | 'table'
     modeId: '3',
+    readyOnly: Boolean(config.READY_ONLY_MODE),
+    availableCardIds: [],
     allowReversed: Boolean(config.DEFAULT_ALLOW_REVERSED),
     showOrderBadge: Boolean(config.DEFAULT_SHOW_ORDER_BADGE),
     drawStyle: config.DEFAULT_DRAW_STYLE || 'pick',
@@ -121,8 +124,22 @@
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
+  function getEffectiveConfig() {
+    if (state.readyOnly && state.availableCardIds.length > 0) {
+      return {
+        ...config,
+        READY_ONLY_MODE: true,
+        READY_LIST: state.availableCardIds,
+      };
+    }
+    return {
+      ...config,
+      READY_ONLY_MODE: Boolean(config.READY_ONLY_MODE && state.readyOnly),
+    };
+  }
+
   function triggerShuffleDeck(withFeedback) {
-    state.deck = createShuffledDeck(config, state.allowReversed);
+    state.deck = createShuffledDeck(getEffectiveConfig(), state.allowReversed);
     state.drawn = [];
     state.shuffleCount += 1;
 
@@ -136,7 +153,7 @@
 
   function startSession() {
     if (state.deck.length === 0 || state.drawn.length > 0) {
-      state.deck = createShuffledDeck(config, state.allowReversed);
+      state.deck = createShuffledDeck(getEffectiveConfig(), state.allowReversed);
     }
     state.drawn = [];
 
@@ -443,6 +460,19 @@
       setTheme(state.theme === 'dark' ? 'light' : 'dark');
     });
 
+    if (els.readyOnlyToggle) {
+      els.readyOnlyToggle.checked = state.readyOnly;
+      els.readyOnlyToggle.addEventListener('change', (e) => {
+        state.readyOnly = e.target.checked;
+        triggerShuffleDeck(false);
+        showToast(
+          state.readyOnly && state.availableCardIds.length > 0
+            ? `สลับเป็นสุ่มเฉพาะ ${state.availableCardIds.length} ใบที่มีภาพแล้ว`
+            : `สลับเป็นสุ่มครบทั้ง ${config.TOTAL_CARDS} ใบ`
+        );
+      });
+    }
+
     els.reversedToggle.checked = state.allowReversed;
     els.reversedToggle.addEventListener('change', (e) => {
       state.allowReversed = e.target.checked;
@@ -581,6 +611,8 @@
     els.setupDeckVisual = document.getElementById('setupDeckVisual');
     els.setupBackCanvas = document.getElementById('setupBackCanvas');
     els.modeGrid = document.getElementById('modeGrid');
+    els.readyOnlyToggle = document.getElementById('readyOnlyToggle');
+    els.readyOnlyLabel = document.getElementById('readyOnlyLabel');
     els.reversedToggle = document.getElementById('reversedToggle');
     els.orderToggle = document.getElementById('orderToggle');
     els.stylePickBtn = document.getElementById('stylePickBtn');
@@ -637,6 +669,21 @@
 
     // โหลดแผนที่ชื่อไฟล์ไพ่และภาพหลังไพ่ทั้ง 2 โหมดล่วงหน้า
     loadCardIndex(config);
+    getAvailableCardIds(config).then((ids) => {
+      state.availableCardIds = ids;
+      if (els.readyOnlyLabel) {
+        els.readyOnlyLabel.textContent =
+          ids.length > 0
+            ? `สุ่มเฉพาะใบที่มีภาพแล้ว (พบ ${ids.length} ใบ)`
+            : 'สุ่มเฉพาะใบที่มีภาพแล้ว';
+      }
+      // ถ้าเพิ่งอัปภาพบางส่วน (1..107 ใบ) ให้เปิดโหมดสุ่มเฉพาะใบที่มีภาพให้อัตโนมัติเพื่อให้ทดสอบเห็นภาพจริงทันที
+      if (ids.length > 0 && ids.length < (Number(config.TOTAL_CARDS) || 108)) {
+        state.readyOnly = true;
+        if (els.readyOnlyToggle) els.readyOnlyToggle.checked = true;
+        triggerShuffleDeck(false);
+      }
+    });
     preloadBackImages(config);
     getBackImage(config, state.theme).then(() => {
       renderCardBack(els.setupBackCanvas, config, 360, 540, state.theme);

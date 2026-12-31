@@ -7,11 +7,11 @@
 
   <!-- รองรับ Add to Home Screen บน iPhone (Safari) และ Android (Chrome) -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <meta name="apple-mobile-web-app-title" content="ไพ่ ๑๐๘" />
-  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
-  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
-  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png?v=3" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=3" />
+  <link rel="manifest" href="./manifest.json?v=3" />
 
   <title>สำรับไพ่ ๑๐๘</title>
 
@@ -21,7 +21,7 @@
     href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@600;700&family=Sarabun:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./assets/css/style.css" />
+  <link rel="stylesheet" href="./assets/css/style.css?v=3" />
 </head>
 <body>
   <header class="app-header">
@@ -69,6 +69,10 @@
         </div>
 
         <div class="toggles-row">
+          <label class="toggle-item">
+            <span id="readyOnlyLabel">สุ่มเฉพาะใบที่มีภาพแล้ว</span>
+            <input id="readyOnlyToggle" type="checkbox" />
+          </label>
           <label class="toggle-item">
             <span>เปิดใช้ไพ่กลับหัว (Reversed)</span>
             <input id="reversedToggle" type="checkbox" />
@@ -146,11 +150,11 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./assets/js/config.js"></script>
-  <script src="./assets/js/shuffle.js"></script>
-  <script src="./assets/js/protection.js"></script>
-  <script src="./assets/js/renderer.js"></script>
-  <script src="./assets/js/app.js"></script>
-  <script src="./assets/js/updater.js"></script>
+  <script src="./assets/js/config.js?v=3"></script>
+  <script src="./assets/js/shuffle.js?v=3"></script>
+  <script src="./assets/js/protection.js?v=3"></script>
+  <script src="./assets/js/renderer.js?v=3"></script>
+  <script src="./assets/js/app.js?v=3"></script>
+  <script src="./assets/js/updater.js?v=3"></script>
 </body>
 </html>

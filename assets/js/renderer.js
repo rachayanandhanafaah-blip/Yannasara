@@ -25,28 +25,105 @@
   }
 
   /**
+   * สแกนรายชื่อไฟล์จาก GitHub Contents API อัตโนมัติ (ใช้เป็นตัวสำรองเมื่อโฮสต์บน *.github.io
+   * กรณีที่ cards-index.json ยังไม่ถูกสร้างหรือยังไม่อัปเดต)
+   */
+  async function fetchGithubCardsIndex() {
+    try {
+      const host = window.location.hostname || '';
+      if (!host.endsWith('.github.io')) return {};
+      const owner = host.replace(/\.github\.io$/i, '');
+      const segs = (window.location.pathname || '').split('/').filter(Boolean);
+      const repo = segs[0] || `${owner}.github.io`;
+      const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/assets/cards`;
+      const res = await fetch(apiUrl, { cache: 'no-store' });
+      if (!res.ok) return {};
+      const items = await res.json();
+      if (!Array.isArray(items)) return {};
+
+      const pattern = /^(\d{1,3})(?:[\s._-].*)?\.(webp|png|jpe?g)$/i;
+      const map = {};
+      items.forEach((item) => {
+        if (!item || item.type !== 'file' || !item.name) return;
+        const lower = item.name.toLowerCase();
+        if (lower.startsWith('back') || lower === 'cards-index.json') return;
+        const m = item.name.match(pattern);
+        if (!m) return;
+        const num = Number(m[1]);
+        if (num >= 1 && num <= 999) {
+          const code = String(num).padStart(3, '0');
+          if (!map[code] || item.name.length > map[code].length) {
+            map[code] = item.name;
+          }
+        }
+      });
+      return map;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  /**
    * โหลดแผนที่ชื่อไฟล์จาก assets/cards/cards-index.json
-   * รองรับชื่อไฟล์ที่มีช่องว่างและภาษาไทย เช่น "001 ตั้งจิตให้มั่น.webp"
+   * และรวมกับ GitHub API อัตโนมัติหากไฟล์ index ขาดหรือยังไม่อัปเดต
    */
   function loadCardIndex(config) {
     if (!cardIndexPromise) {
       const dir = (config.CARDS_DIR || './assets/cards').replace(/\/+$/, '');
-      const indexUrl = `${dir}/cards-index.json`;
-      cardIndexPromise = fetch(indexUrl, { cache: 'no-cache' })
-        .then((res) => (res.ok ? res.json() : {}))
-        .catch(() => ({}));
+      const indexUrl = `${dir}/cards-index.json?t=${Date.now()}`;
+      cardIndexPromise = (async () => {
+        let localMap = {};
+        try {
+          const res = await fetch(indexUrl, { cache: 'no-store' });
+          if (res.ok) {
+            const parsed = await res.json();
+            if (parsed && typeof parsed === 'object') localMap = parsed;
+          }
+        } catch (_) {}
+
+        if (Object.keys(localMap).length > 0) {
+          return localMap;
+        }
+        return fetchGithubCardsIndex();
+      })();
     }
     return cardIndexPromise;
   }
 
-  async function resolveCardImageUrl(config, code) {
+  async function getAvailableCardIds(config) {
+    const index = await loadCardIndex(config);
+    return Object.keys(index || {})
+      .map((k) => Number(k))
+      .filter((n) => Number.isInteger(n) && n >= 1 && n <= (Number(config.TOTAL_CARDS) || 108))
+      .sort((a, b) => a - b);
+  }
+
+  async function loadCardImageWithFallback(config, code) {
     const dir = (config.CARDS_DIR || './assets/cards').replace(/\/+$/, '');
     const ext = (config.IMAGE_EXT || 'webp').replace(/^\.+/, '');
     const index = await loadCardIndex(config);
+
+    const candidates = [];
     if (index && typeof index[code] === 'string' && index[code].trim()) {
-      return `${dir}/${encodeURIComponent(index[code].trim())}`;
+      const rawName = index[code].trim();
+      candidates.push(`${dir}/${encodeURIComponent(rawName)}`);
+      if (typeof rawName.normalize === 'function') {
+        const nfc = rawName.normalize('NFC');
+        const nfd = rawName.normalize('NFD');
+        if (nfc !== rawName) candidates.push(`${dir}/${encodeURIComponent(nfc)}`);
+        if (nfd !== rawName) candidates.push(`${dir}/${encodeURIComponent(nfd)}`);
+      }
     }
-    return `${dir}/${code}.${ext}`;
+    candidates.push(`${dir}/${code}.${ext}`);
+
+    const seen = new Set();
+    for (const url of candidates) {
+      if (seen.has(url)) continue;
+      seen.add(url);
+      const img = await loadImage(url);
+      if (img) return img;
+    }
+    return null;
   }
 
   function getBackImageUrl(config, theme) {
@@ -213,8 +290,7 @@
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d');
-    const url = await resolveCardImageUrl(config, card.code);
-    const img = await loadImage(url);
+    const img = await loadCardImageWithFallback(config, card.code);
 
     ctx.clearRect(0, 0, width, height);
     ctx.save();
@@ -237,11 +313,12 @@
    * โหลดภาพหน้าไพ่ล่วงหน้าตั้งแต่ตอนวางคว่ำ เพื่อให้พลิกแล้วขึ้นทันที
    */
   function preloadCardFront(card, config) {
-    resolveCardImageUrl(config, card.code).then((url) => loadImage(url));
+    loadCardImageWithFallback(config, card.code);
   }
 
   window.CardRenderer = {
     loadCardIndex,
+    getAvailableCardIds,
     getBackImage,
     preloadBackImages,
     renderCardBack,
