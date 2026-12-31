@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#091529" />
+
+  <!-- รองรับ Add to Home Screen บน iPhone (Safari) และ Android (Chrome) -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ไพ่ ๑๐๘" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="manifest" href="./manifest.json" />
+
+  <title>สำรับไพ่ ๑๐๘</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@600;700&family=Sarabun:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./assets/css/style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand-wrap">
+      <h1 id="appTitle" class="brand-title">สำรับไพ่ ๑๐๘</h1>
+      <p id="appSubtitle" class="brand-subtitle"></p>
+    </div>
+    <button id="themeBtn" type="button" class="ghost-btn">โหมดสว่าง</button>
+  </header>
+
+  <main class="app-main">
+    <!-- หน้า 1: ตั้งค่าและเลือกโหมด -->
+    <section id="setupView" class="setup-layout">
+      <div class="deck-preview-col">
+        <div id="setupDeckVisual" class="deck-stack">
+          <canvas id="setupBackCanvas" class="card-canvas"></canvas>
+          <div class="card-shield"></div>
+        </div>
+        <button id="shuffleBtn" type="button" class="ghost-btn">สับไพ่ในสำรับ</button>
+      </div>
+
+      <div class="setup-panel">
+        <div>
+          <p class="section-label">เลือกจำนวนไพ่</p>
+          <div id="modeGrid" class="mode-grid"></div>
+        </div>
+
+        <div>
+          <p class="section-label">รูปแบบการหยิบ</p>
+          <div class="segmented">
+            <button id="stylePickBtn" type="button" class="seg-btn active">เลือกหยิบเอง</button>
+            <button id="styleQuickBtn" type="button" class="seg-btn">สุ่มให้ทันที</button>
+          </div>
+        </div>
+
+        <div class="toggles-row">
+          <label class="toggle-item">
+            <span>เปิดใช้ไพ่กลับหัว (Reversed)</span>
+            <input id="reversedToggle" type="checkbox" />
+          </label>
+          <label class="toggle-item">
+            <span>แสดงเลขลำดับใต้ไพ่ (#1, #2...)</span>
+            <input id="orderToggle" type="checkbox" checked />
+          </label>
+        </div>
+
+        <div class="primary-actions">
+          <button id="startBtn" type="button" class="btn-primary">สับไพ่และเริ่มจับ</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- หน้า 2: คลี่กองไพ่ให้ผู้ใช้เลือกหยิบเอง -->
+    <section id="pickView" hidden>
+      <div class="pick-header">
+        <button id="pickBackBtn" type="button" class="ghost-btn">← ย้อนกลับ</button>
+        <button id="pickQuickBtn" type="button" class="ghost-btn">สุ่มใบที่เหลือให้เลย</button>
+      </div>
+
+      <div class="pick-status">
+        <div id="pickProgress" class="pick-progress">เลือกแล้ว 0 / 3 ใบ</div>
+        <div id="pickHint" class="pick-hint">เลื่อนกองไพ่แล้วแตะเลือกใบที่ต้องการ</div>
+      </div>
+
+      <div id="cardRibbon" class="card-ribbon" aria-label="กองไพ่สำหรับเลือกหยิบ"></div>
+    </section>
+
+    <!-- หน้า 3: โต๊ะไพ่ -->
+    <section id="tableView" hidden>
+      <div class="table-toolbar">
+        <h2 id="tableTitle" class="table-title">โต๊ะไพ่</h2>
+        <div class="toolbar-actions">
+          <button id="flipAllBtn" type="button" class="btn-small-gold">เปิดทั้งหมด</button>
+          <button id="orderTableToggle" type="button" class="ghost-btn active">เลขลำดับ</button>
+          <button id="restartBtn" type="button" class="ghost-btn">เริ่มใหม่</button>
+        </div>
+      </div>
+
+      <p class="table-tip">แตะที่ไพ่เพื่อพลิกเปิด • แตะไพ่ที่เปิดแล้วเพื่อขยายดูรายละเอียดเต็มจอ</p>
+
+      <div id="tableGrid" class="table-grid"></div>
+
+      <!-- แถบตรึงด้านล่างสำหรับโหมดจับไปเรื่อย -->
+      <div id="freeBar" class="free-bar" hidden>
+        <button id="freeReshuffleBtn" type="button" class="btn-secondary">สับกองที่เหลือ</button>
+        <button id="freeDrawBtn" type="button" class="btn-primary">+ จั่วเพิ่ม 1 ใบ</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- โหมดขยายดูภาพเต็มจอ (Lightbox) -->
+  <div id="lightbox" class="lightbox" hidden role="dialog" aria-modal="true">
+    <div class="lightbox-top">
+      <div id="lightboxTitle" class="lightbox-title">ลำดับที่ #1</div>
+      <button id="lightboxClose" type="button" class="ghost-btn">ปิด ✕</button>
+    </div>
+
+    <div id="lightboxStage" class="lightbox-stage">
+      <button id="lightboxPrev" type="button" class="lightbox-nav lightbox-prev" aria-label="ใบก่อนหน้า">‹</button>
+      <div id="lightboxCanvasWrap" class="lightbox-canvas-wrap">
+        <canvas id="lightboxCanvas" class="card-canvas"></canvas>
+        <div class="card-shield"></div>
+      </div>
+      <button id="lightboxNext" type="button" class="lightbox-nav lightbox-next" aria-label="ใบถัดไป">›</button>
+    </div>
+
+    <div class="lightbox-bottom">
+      <button id="lightboxZoomBtn" type="button" class="ghost-btn">ขยายดูรายละเอียด</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./assets/js/config.js"></script>
+  <script src="./assets/js/shuffle.js"></script>
+  <script src="./assets/js/protection.js"></script>
+  <script src="./assets/js/renderer.js"></script>
+  <script src="./assets/js/app.js"></script>
+</body>
+</html>
