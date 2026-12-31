@@ -9,6 +9,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="ไพ่ ๑๐๘" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.json" />
 
@@ -28,8 +29,19 @@
       <h1 id="appTitle" class="brand-title">สำรับไพ่ ๑๐๘</h1>
       <p id="appSubtitle" class="brand-subtitle"></p>
     </div>
-    <button id="themeBtn" type="button" class="ghost-btn">โหมดสว่าง</button>
+    <div class="header-actions">
+      <button id="manualUpdateBtn" type="button" class="ghost-btn" title="ล้างแคช คุกกี้ และโหลดแอพเวอร์ชันล่าสุด">อัปเดต</button>
+      <button id="themeBtn" type="button" class="ghost-btn">โหมดสว่าง</button>
+    </div>
   </header>
+
+  <div id="updateBanner" class="update-banner" hidden role="status" aria-live="polite">
+    <span id="updateBannerMsg" class="update-banner-msg">มีอัปเดตแอพเวอร์ชันใหม่</span>
+    <div class="update-banner-actions">
+      <button id="updateApplyBtn" type="button" class="update-apply-btn">อัปเดตเลย</button>
+      <button id="updateCloseBtn" type="button" class="update-close-btn" aria-label="ปิดการแจ้งเตือน">✕</button>
+    </div>
+  </div>
 
   <main class="app-main">
     <!-- หน้า 1: ตั้งค่าและเลือกโหมด -->
@@ -139,5 +151,6 @@
   <script src="./assets/js/protection.js"></script>
   <script src="./assets/js/renderer.js"></script>
   <script src="./assets/js/app.js"></script>
+  <script src="./assets/js/updater.js"></script>
 </body>
 </html>
