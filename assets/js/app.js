@@ -4,7 +4,14 @@
 (function () {
   const config = window.DECK_CONFIG;
   const { createShuffledDeck, reshuffleRemaining } = window.DeckShuffle;
-  const { getBackImage, renderCardBack, renderCardFront, preloadCardFront } = window.CardRenderer;
+  const {
+    loadCardIndex,
+    getBackImage,
+    preloadBackImages,
+    renderCardBack,
+    renderCardFront,
+    preloadCardFront,
+  } = window.CardRenderer;
   const { initProtection } = window.CardProtection;
 
   const MODES = [
@@ -47,10 +54,31 @@
     }, 2000);
   }
 
+  function rerenderVisibleCardBacks() {
+    if (els.setupBackCanvas) {
+      renderCardBack(els.setupBackCanvas, config, 360, 540, state.theme);
+    }
+    if (els.cardRibbon) {
+      els.cardRibbon.querySelectorAll('.ribbon-card .card-canvas').forEach((canvas) => {
+        renderCardBack(canvas, config, 200, 300, state.theme);
+      });
+    }
+    if (els.tableGrid) {
+      els.tableGrid.querySelectorAll('.card-back .card-canvas').forEach((canvas) => {
+        renderCardBack(canvas, config, 320, 480, state.theme);
+      });
+    }
+  }
+
   function setTheme(theme) {
     state.theme = theme;
     document.documentElement.setAttribute('data-theme', theme);
     els.themeBtn.textContent = theme === 'dark' ? 'โหมดสว่าง' : 'โหมดมืด';
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', theme === 'dark' ? '#081326' : '#f6f0e3');
+    }
+    rerenderVisibleCardBacks();
     try {
       localStorage.setItem('tarot108_theme', theme);
     } catch (_) {}
@@ -176,7 +204,7 @@
 
       const canvas = document.createElement('canvas');
       canvas.className = 'card-canvas';
-      renderCardBack(canvas, config, 200, 300);
+      renderCardBack(canvas, config, 200, 300, state.theme);
 
       const shield = document.createElement('div');
       shield.className = 'card-shield';
@@ -265,7 +293,7 @@
     backFace.className = 'card-face card-back';
     const backCanvas = document.createElement('canvas');
     backCanvas.className = 'card-canvas';
-    renderCardBack(backCanvas, config, 320, 480);
+    renderCardBack(backCanvas, config, 320, 480, state.theme);
     const backShield = document.createElement('div');
     backShield.className = 'card-shield';
     backFace.appendChild(backCanvas);
@@ -607,9 +635,11 @@
     }
     els.orderTableToggle.classList.toggle('active', state.showOrderBadge);
 
-    // โหลดภาพหลังไพ่ล่วงหน้าแค่ 1 ไฟล์
-    getBackImage(config).then(() => {
-      renderCardBack(els.setupBackCanvas, config, 360, 540);
+    // โหลดแผนที่ชื่อไฟล์ไพ่และภาพหลังไพ่ทั้ง 2 โหมดล่วงหน้า
+    loadCardIndex(config);
+    preloadBackImages(config);
+    getBackImage(config, state.theme).then(() => {
+      renderCardBack(els.setupBackCanvas, config, 360, 540, state.theme);
     });
 
     renderModeSelector();

@@ -6,9 +6,10 @@
  */
 (function () {
   const imageCache = new Map();
-  let backImagePromise = null;
+  let cardIndexPromise = null;
 
   function loadImage(url) {
+    if (!url) return Promise.resolve(null);
     if (imageCache.has(url)) {
       return imageCache.get(url);
     }
@@ -23,17 +24,53 @@
     return promise;
   }
 
-  function getBackImage(config) {
-    if (!backImagePromise) {
-      backImagePromise = loadImage(config.BACK_IMAGE);
+  /**
+   * โหลดแผนที่ชื่อไฟล์จาก assets/cards/cards-index.json
+   * รองรับชื่อไฟล์ที่มีช่องว่างและภาษาไทย เช่น "001 ตั้งจิตให้มั่น.webp"
+   */
+  function loadCardIndex(config) {
+    if (!cardIndexPromise) {
+      const dir = (config.CARDS_DIR || './assets/cards').replace(/\/+$/, '');
+      const indexUrl = `${dir}/cards-index.json`;
+      cardIndexPromise = fetch(indexUrl, { cache: 'no-cache' })
+        .then((res) => (res.ok ? res.json() : {}))
+        .catch(() => ({}));
     }
-    return backImagePromise;
+    return cardIndexPromise;
   }
 
-  function getCardImageUrl(config, code) {
+  async function resolveCardImageUrl(config, code) {
     const dir = (config.CARDS_DIR || './assets/cards').replace(/\/+$/, '');
     const ext = (config.IMAGE_EXT || 'webp').replace(/^\.+/, '');
+    const index = await loadCardIndex(config);
+    if (index && typeof index[code] === 'string' && index[code].trim()) {
+      return `${dir}/${encodeURIComponent(index[code].trim())}`;
+    }
     return `${dir}/${code}.${ext}`;
+  }
+
+  function getBackImageUrl(config, theme) {
+    if (theme === 'light' && config.BACK_IMAGE_LIGHT) {
+      return config.BACK_IMAGE_LIGHT;
+    }
+    return config.BACK_IMAGE;
+  }
+
+  async function getBackImage(config, theme = 'dark') {
+    const primaryUrl = getBackImageUrl(config, theme);
+    const img = await loadImage(primaryUrl);
+    if (img) return img;
+    if (primaryUrl !== config.BACK_IMAGE) {
+      return loadImage(config.BACK_IMAGE);
+    }
+    return null;
+  }
+
+  function preloadBackImages(config) {
+    loadImage(config.BACK_IMAGE);
+    if (config.BACK_IMAGE_LIGHT) {
+      loadImage(config.BACK_IMAGE_LIGHT);
+    }
   }
 
   function drawCover(ctx, img, w, h) {
@@ -159,11 +196,11 @@
     ctx.fillText(`(รออัปโหลด ${card.code}.webp)`, w / 2, h * 0.75);
   }
 
-  async function renderCardBack(canvas, config, width = 320, height = 480) {
+  async function renderCardBack(canvas, config, width = 320, height = 480, theme = 'dark') {
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d');
-    const img = await getBackImage(config);
+    const img = await getBackImage(config, theme);
     ctx.clearRect(0, 0, width, height);
     if (img) {
       drawCover(ctx, img, width, height);
@@ -176,7 +213,7 @@
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d');
-    const url = getCardImageUrl(config, card.code);
+    const url = await resolveCardImageUrl(config, card.code);
     const img = await loadImage(url);
 
     ctx.clearRect(0, 0, width, height);
@@ -200,11 +237,13 @@
    * โหลดภาพหน้าไพ่ล่วงหน้าตั้งแต่ตอนวางคว่ำ เพื่อให้พลิกแล้วขึ้นทันที
    */
   function preloadCardFront(card, config) {
-    loadImage(getCardImageUrl(config, card.code));
+    resolveCardImageUrl(config, card.code).then((url) => loadImage(url));
   }
 
   window.CardRenderer = {
+    loadCardIndex,
     getBackImage,
+    preloadBackImages,
     renderCardBack,
     renderCardFront,
     preloadCardFront,
