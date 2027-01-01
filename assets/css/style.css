@@ -11,6 +11,7 @@
   --gold-ink: #0a162b;
   --shadow-card: 0 12px 28px rgba(2, 7, 18, 0.55);
   --card-back-url: url('../cards/back.webp?v5');
+  --card-back-thumb-url: url('../cards/back-thumb.webp?v13');
   --radius-card: 12px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -31,6 +32,7 @@
   --gold-ink: #fffaf0;
   --shadow-card: 0 10px 24px rgba(19, 37, 66, 0.18);
   --card-back-url: url('../cards/back-light.webp?v5');
+  --card-back-thumb-url: url('../cards/back-light-thumb.webp?v13');
 }
 
 * {
@@ -949,9 +951,7 @@ button {
   position: fixed;
   inset: 0;
   z-index: 45;
-  background: rgba(4, 10, 22, 0.72);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(4, 10, 22, 0.82);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1109,7 +1109,7 @@ button {
   border-radius: 4px;
   border: 1px solid var(--border-strong);
   background-color: var(--bg-elevated);
-  background-image: var(--card-back-url);
+  background-image: var(--card-back-thumb-url);
   background-size: cover;
   background-position: center;
   touch-action: manipulation;
@@ -1150,6 +1150,19 @@ button {
   70% { transform: scale(1.01); opacity: 0.92; }
   100% { transform: scale(1); opacity: 1; }
 }
+
+/* โหมดประหยัดเครื่อง (ลดแอนิเมชันและเอฟเฟกต์ 3D สำหรับมือถือรุ่นเล็ก) */
+[data-lite='true'] *,
+[data-lite='true'] *::before,
+[data-lite='true'] *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+}
+
+[data-lite='true'] .card-face {
+  box-shadow: none;
+}
+
 
 
 

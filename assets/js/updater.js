@@ -134,9 +134,9 @@
       }
     } catch (_) {}
 
-    // 5. ขอโหลดไฟล์หลักแบบข้ามแคชเบราว์เซอร์ (cache: 'reload')
+    // 5. ขอโหลดไฟล์หลักแบบข้ามแคชเบราว์เซอร์ (จำกัดเวลาสูงสุด 2.5 วินาทีเพื่อกันค้างตอนเน็ตช้า)
     try {
-      await Promise.allSettled([
+      const reloadPromise = Promise.allSettled([
         fetch('./index.html', { cache: 'reload' }),
         fetch('./assets/css/style.css', { cache: 'reload' }),
         fetch('./assets/js/app.js', { cache: 'reload' }),
@@ -144,6 +144,8 @@
         fetch('./assets/js/config.js', { cache: 'reload' }),
         fetch('./assets/cards/cards-index.json', { cache: 'reload' }),
       ]);
+      const timeoutPromise = new Promise((resolve) => setTimeout(resolve, 2500));
+      await Promise.race([reloadPromise, timeoutPromise]);
     } catch (_) {}
   }
 
