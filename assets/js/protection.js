@@ -11,7 +11,9 @@
       'contextmenu',
       (e) => {
         if (
-          e.target.closest('.card-slot, .card-canvas, .card-shield, .ribbon-card, .lightbox-stage')
+          e.target.closest(
+            '.card-slot, .card-canvas, .card-shield, .ribbon-card, .grid-card, .lightbox-stage'
+          )
         ) {
           e.preventDefault();
         }

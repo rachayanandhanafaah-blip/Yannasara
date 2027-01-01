@@ -9,9 +9,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <meta name="apple-mobile-web-app-title" content="ญาณสาร" />
-  <link rel="icon" type="image/png" href="./icons/icon-192.png?v=7" />
-  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=7" />
-  <link rel="manifest" href="./manifest.json?v=7" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png?v=10" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=10" />
+  <link rel="manifest" href="./manifest.json?v=10" />
 
   <title>ญาณสาร</title>
 
@@ -21,7 +21,7 @@
     href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@600;700&family=Sarabun:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./assets/css/style.css?v=9" />
+  <link rel="stylesheet" href="./assets/css/style.css?v=10" />
 </head>
 <body>
   <header class="app-header">
@@ -44,7 +44,7 @@
   </div>
 
   <main class="app-main">
-    <!-- หน้า 1: หน้าหลักเลือกจำนวนไพ่และสับสำรับ -->
+    <!-- หน้า 1: หน้าหลักเลือกโหมดและสับสำรับ -->
     <section id="setupView" class="setup-layout">
       <div class="deck-preview-col">
         <div id="setupDeckVisual" class="deck-stack">
@@ -57,7 +57,7 @@
 
       <div class="setup-panel">
         <div>
-          <p class="section-label">เลือกจำนวนไพ่</p>
+          <p class="section-label">เลือกโหมดการจับไพ่</p>
           <div id="modeGrid" class="mode-grid"></div>
         </div>
 
@@ -67,7 +67,22 @@
       </div>
     </section>
 
-    <!-- หน้า 2A: กองไพ่เดียว (โหมดกำหนดจำนวน 1–12 ใบ) — เน้นไพ่เต็มจอ แตะที่ไพ่เพื่อจั่วใบบนสุด เมนูอยู่ล่างสุด -->
+    <!-- หน้า 2A: กางไพ่ทั้งสำรับ 9×12 เต็มจอ (ค่ามาตรฐาน) -->
+    <section id="gridPickView" class="grid-pick-view" hidden>
+      <div class="grid-pick-top">
+        <span id="gridPickProgress" class="pick-progress">เลือกแล้ว 0 / 3 ใบ</span>
+        <span id="gridPickHint" class="pick-hint">แตะเลือกไพ่ที่ต้องการ (กดสับใหม่ได้ตลอด)</span>
+      </div>
+
+      <div id="spreadDeckGrid" class="spread-deck-grid" aria-label="กางไพ่ทั้งสำรับ 9 คอลัมน์"></div>
+
+      <div class="bottom-dock">
+        <button id="gridBackBtn" type="button" class="btn-secondary dock-btn">← ออกจากโหมด</button>
+        <button id="gridShuffleBtn" type="button" class="btn-primary dock-btn">สับไพ่</button>
+      </div>
+    </section>
+
+    <!-- หน้า 2B: กองไพ่เดียว จับใบบนสุดเสมอ -->
     <section id="stackView" class="full-stage-view" hidden>
       <div class="stage-status-compact">
         <span id="stackProgress" class="pick-progress">จั่วแล้ว 0 / 3 ใบ</span>
@@ -89,7 +104,7 @@
       </div>
     </section>
 
-    <!-- หน้า 2B: โหมดจับไปเรื่อย — ไพ่เต็มจอ จับแล้วหงายหน้าไพ่ทันที + ปุ่มสุ่มเพิ่มและสรุปด้านล่าง -->
+    <!-- หน้า 2C: โหมดจับไปเรื่อย — ไพ่เต็มจอ จับแล้วหงายหน้าไพ่ทันที + ปุ่มสุ่มเพิ่มและสรุปด้านล่าง -->
     <section id="freeView" class="full-stage-view" hidden>
       <div class="stage-status-compact">
         <span id="freeProgress" class="pick-progress">พร้อมจับไพ่ใบแรก</span>
@@ -111,7 +126,6 @@
         </div>
       </div>
 
-      <!-- แถบเลื่อนดูใบก่อนหน้า/ถัดไปเมื่อจับไปแล้วมากกว่า 1 ใบ -->
       <div id="freePager" class="free-pager" hidden>
         <button id="freePrevBtn" type="button" class="ghost-btn">‹ ใบก่อนหน้า</button>
         <span id="freePagerLabel" class="free-pager-label">#1 / 1</span>
@@ -151,19 +165,54 @@
         <button id="settingsCloseBtn" type="button" class="ghost-btn">ปิด ✕</button>
       </div>
 
-      <div class="modal-body">
-        <label class="toggle-item">
-          <span>เปิดใช้ไพ่กลับหัว (Reversed)</span>
-          <input id="reversedToggle" type="checkbox" />
-        </label>
-
-        <label class="toggle-item">
-          <span>แสดงเลขลำดับใต้ไพ่ (#1, #2...)</span>
-          <input id="orderToggle" type="checkbox" checked />
-        </label>
+      <div class="modal-body modal-body-scroll">
+        <!-- 1. เลือกรูปแบบการจับไพ่ -->
+        <div class="settings-group">
+          <p class="section-label">รูปแบบการจับไพ่</p>
+          <div class="segmented">
+            <button id="styleGridBtn" type="button" class="seg-btn active">กางทั้งสำรับ (9×12)</button>
+            <button id="styleStackBtn" type="button" class="seg-btn">กองเดียว (ใบบนสุด)</button>
+          </div>
+        </div>
 
         <hr class="modal-divider" />
 
+        <!-- 2. เลือกโหมดจับไพ่ที่ใช้บ่อย 3 โหมด + กำหนดเอง 1 โหมด -->
+        <div class="settings-group">
+          <p class="section-label">โหมดที่ใช้บ่อยบนหน้าแรก (เลือกได้ 3 โหมด)</p>
+          <div id="favModesChecks" class="fav-checks-grid">
+            <label class="check-chip"><input type="checkbox" value="1" /> <span>1 ใบ</span></label>
+            <label class="check-chip"><input type="checkbox" value="3" /> <span>3 ใบ</span></label>
+            <label class="check-chip"><input type="checkbox" value="5" /> <span>5 ใบ</span></label>
+            <label class="check-chip"><input type="checkbox" value="7" /> <span>7 ใบ</span></label>
+            <label class="check-chip"><input type="checkbox" value="10" /> <span>10 ใบ</span></label>
+            <label class="check-chip"><input type="checkbox" value="12" /> <span>12 ใบ</span></label>
+          </div>
+
+          <div class="custom-count-row">
+            <label for="customCountInput">โหมดกำหนดจำนวนเอง (1–108 ใบ)</label>
+            <input id="customCountInput" type="number" min="1" max="108" inputmode="numeric" value="9" class="custom-count-input" />
+          </div>
+        </div>
+
+        <hr class="modal-divider" />
+
+        <!-- 3. ตัวเลือกการแสดงผลไพ่ -->
+        <div class="settings-group">
+          <label class="toggle-item">
+            <span>เปิดใช้ไพ่กลับหัว (Reversed)</span>
+            <input id="reversedToggle" type="checkbox" />
+          </label>
+
+          <label class="toggle-item">
+            <span>แสดงเลขลำดับใต้ไพ่ (#1, #2...)</span>
+            <input id="orderToggle" type="checkbox" checked />
+          </label>
+        </div>
+
+        <hr class="modal-divider" />
+
+        <!-- 4. อัปเดตและล้างแคช -->
         <div class="modal-action-block">
           <p class="modal-note">หากอัปโหลดภาพไพ่เพิ่มหรือมีการอัปเดตแอพ สามารถกดปุ่มด้านล่างเพื่อล้างแคชและคุกกี้ได้ทันที</p>
           <button id="manualUpdateBtn" type="button" class="btn-secondary">อัปเดตแอพและล้างแคช / คุกกี้</button>
@@ -195,11 +244,11 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./assets/js/config.js?v=7"></script>
-  <script src="./assets/js/shuffle.js?v=7"></script>
-  <script src="./assets/js/protection.js?v=7"></script>
-  <script src="./assets/js/renderer.js?v=8"></script>
-  <script src="./assets/js/app.js?v=9"></script>
-  <script src="./assets/js/updater.js?v=7"></script>
+  <script src="./assets/js/config.js?v=10"></script>
+  <script src="./assets/js/shuffle.js?v=10"></script>
+  <script src="./assets/js/protection.js?v=10"></script>
+  <script src="./assets/js/renderer.js?v=10"></script>
+  <script src="./assets/js/app.js?v=10"></script>
+  <script src="./assets/js/updater.js?v=10"></script>
 </body>
 </html>

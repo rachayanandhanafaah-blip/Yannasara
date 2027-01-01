@@ -18,26 +18,29 @@
   } = window.CardRenderer;
   const { initProtection } = window.CardProtection;
 
-  const MODES = [
+  const PRESET_MODES = [
     { id: '1', label: '1 ใบ', count: 1 },
     { id: '3', label: '3 ใบ', count: 3 },
     { id: '5', label: '5 ใบ', count: 5 },
     { id: '7', label: '7 ใบ', count: 7 },
     { id: '10', label: '10 ใบ', count: 10 },
     { id: '12', label: '12 ใบ', count: 12 },
-    { id: 'free', label: 'จับไปเรื่อย', count: null },
   ];
 
   const state = {
-    view: 'setup', // 'setup' | 'stack' | 'free' | 'table'
+    view: 'setup', // 'setup' | 'grid' | 'stack' | 'free' | 'table'
+    drawStyle: 'grid', // 'grid' = กางทั้งสำรับ 9x12 (ค่ามาตรฐาน), 'stack' = กองเดียวจับใบบนสุด
+    favModes: ['1', '3', '5'], // โหมดที่ใช้บ่อยบนหน้าแรก (สูงสุด 3 โหมด)
+    customCount: 9, // โหมดกำหนดจำนวนเอง (1-108 ใบ)
     modeId: '3',
     availableCardIds: [],
     allowReversed: Boolean(config.DEFAULT_ALLOW_REVERSED),
     showOrderBadge: Boolean(config.DEFAULT_SHOW_ORDER_BADGE),
     theme: 'dark',
     deck: [],
+    gridSlots: [], // [{ card, picked }] สำหรับผัง 9x12
     drawn: [],
-    freeCurrentIdx: -1, // ดัชนีของใบที่กำลังแสดงในโหมดจับไปเรื่อย (-1 = ยังไม่จับใบแรก ไพ่คว่ำอยู่)
+    freeCurrentIdx: -1,
     lightboxIndex: -1,
     zoomScale: 1,
     panX: 0,
@@ -46,8 +49,20 @@
 
   const els = {};
 
+  function getActiveHomeModes() {
+    const favs = PRESET_MODES.filter((m) => state.favModes.includes(m.id));
+    const customMode = {
+      id: 'custom',
+      label: `กำหนดเอง (${state.customCount} ใบ)`,
+      count: state.customCount,
+    };
+    const freeMode = { id: 'free', label: 'จับไปเรื่อย', count: null };
+    return [...favs, customMode, freeMode];
+  }
+
   function getSelectedMode() {
-    return MODES.find((m) => m.id === state.modeId) || MODES[1];
+    const list = getActiveHomeModes();
+    return list.find((m) => m.id === state.modeId) || list[0];
   }
 
   function getFreeDrawMax() {
@@ -97,8 +112,12 @@
   }
 
   function renderModeSelector() {
+    const activeModes = getActiveHomeModes();
+    if (!activeModes.some((m) => m.id === state.modeId)) {
+      state.modeId = activeModes[0].id;
+    }
     els.modeGrid.innerHTML = '';
-    MODES.forEach((m) => {
+    activeModes.forEach((m) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `mode-btn${m.id === state.modeId ? ' active' : ''}${
@@ -118,14 +137,27 @@
     const mode = getSelectedMode();
     if (mode.count === null) {
       els.startBtn.textContent = 'เริ่มโหมดจับไปเรื่อย';
+    } else if (state.drawStyle === 'grid') {
+      els.startBtn.textContent = `กางไพ่ทั้งสำรับ (เลือก ${mode.count} ใบ)`;
     } else {
       els.startBtn.textContent = `เริ่มจับไพ่ (${mode.count} ใบ)`;
     }
   }
 
+  function setDrawStyle(style) {
+    state.drawStyle = style === 'stack' ? 'stack' : 'grid';
+    if (els.styleGridBtn) els.styleGridBtn.classList.toggle('active', state.drawStyle === 'grid');
+    if (els.styleStackBtn) els.styleStackBtn.classList.toggle('active', state.drawStyle === 'stack');
+    updateStartButtonLabel();
+    try {
+      localStorage.setItem('tarot108_draw_style', state.drawStyle);
+    } catch (_) {}
+  }
+
   function switchView(nextView) {
     state.view = nextView;
     els.setupView.hidden = nextView !== 'setup';
+    els.gridPickView.hidden = nextView !== 'grid';
     els.stackView.hidden = nextView !== 'stack';
     els.freeView.hidden = nextView !== 'free';
     els.tableView.hidden = nextView !== 'table';
@@ -170,10 +202,110 @@
     if (mode.count === null) {
       renderFreeView();
       switchView('free');
+    } else if (state.drawStyle === 'grid') {
+      initGridPickSession();
+      switchView('grid');
     } else {
       renderStackView();
       switchView('stack');
     }
+  }
+
+  /* ===================== 9x12 FULL-SCREEN SPREAD DECK GRID ===================== */
+  function initGridPickSession() {
+    state.gridSlots = state.deck.map((card) => ({ card, picked: false }));
+    renderGridPickView();
+  }
+
+  function updateGridPickStatus() {
+    const mode = getSelectedMode();
+    const target = Math.min(mode.count, state.gridSlots.length);
+    const remaining = state.gridSlots.filter((s) => !s.picked).length;
+    els.gridPickProgress.textContent = `เลือกแล้ว ${state.drawn.length} / ${target} ใบ`;
+    els.gridPickHint.textContent =
+      state.drawn.length < target
+        ? `เลือกอีก ${target - state.drawn.length} ใบ (เหลือ ${remaining} ใบ)`
+        : 'เลือกครบแล้ว กำลังเปิดโต๊ะไพ่...';
+    els.gridShuffleBtn.disabled = remaining < 2 || state.drawn.length >= target;
+  }
+
+  function renderGridPickView() {
+    const mode = getSelectedMode();
+    const target = Math.min(mode.count, state.gridSlots.length);
+    updateGridPickStatus();
+
+    els.spreadDeckGrid.innerHTML = '';
+    const frag = document.createDocumentFragment();
+
+    state.gridSlots.forEach((slotObj, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `grid-card${slotObj.picked ? ' is-picked' : ''}`;
+      btn.dataset.slot = String(idx);
+      btn.style.setProperty('--shuf-delay', String((idx % 9) * 14 + Math.floor(idx / 9) * 8));
+      btn.style.setProperty('--shuf-rot', `${idx % 2 === 0 ? 7 : -7}deg`);
+      btn.setAttribute('aria-label', `ไพ่ตำแหน่งที่ ${idx + 1}`);
+
+      btn.addEventListener('click', () => {
+        if (slotObj.picked || btn.classList.contains('is-picking')) return;
+        if (state.drawn.length >= target) return;
+
+        // ล็อกทันทีไม่ให้กดซ้ำ และเรืองแสงสีทองก่อนจางหายไป
+        slotObj.picked = true;
+        btn.classList.add('is-picking');
+
+        const card = slotObj.card;
+        card.drawnOrder = state.drawn.length + 1;
+        card.revealed = false;
+        state.drawn.push(card);
+        preloadCardFront(card, config);
+
+        updateGridPickStatus();
+
+        setTimeout(() => {
+          btn.classList.remove('is-picking');
+          btn.classList.add('is-picked');
+        }, 320);
+
+        if (state.drawn.length >= target) {
+          setTimeout(() => {
+            renderTableView();
+            switchView('table');
+          }, 420);
+        }
+      });
+
+      frag.appendChild(btn);
+    });
+
+    els.spreadDeckGrid.appendChild(frag);
+  }
+
+  function handleGridShuffle() {
+    const mode = getSelectedMode();
+    const target = Math.min(mode.count, state.gridSlots.length);
+    if (state.drawn.length >= target) return;
+
+    const unpickedIndices = [];
+    const unpickedCards = [];
+    state.gridSlots.forEach((s, idx) => {
+      if (!s.picked) {
+        unpickedIndices.push(idx);
+        unpickedCards.push(s.card);
+      }
+    });
+
+    if (unpickedCards.length < 2) return;
+
+    const reshuffled = reshuffleRemaining(unpickedCards, state.allowReversed);
+    unpickedIndices.forEach((slotIdx, i) => {
+      state.gridSlots[slotIdx].card = reshuffled[i];
+    });
+
+    els.spreadDeckGrid.classList.remove('shuffling');
+    void els.spreadDeckGrid.offsetWidth;
+    els.spreadDeckGrid.classList.add('shuffling');
+    showToast(`สับไพ่ที่เหลือแล้ว (${unpickedCards.length} ใบ)`);
   }
 
   function drawNextCardFromDeck(autoReveal = false) {
@@ -323,7 +455,8 @@
   function getSpreadClass() {
     const mode = getSelectedMode();
     if (mode.count === null) return 'spread-free';
-    return `spread-${mode.count}`;
+    if ([1, 3, 5, 7, 10, 12].includes(mode.count)) return `spread-${mode.count}`;
+    return 'spread-free';
   }
 
   function renderTableView() {
@@ -598,6 +731,66 @@
       if (e.target === els.settingsModal) closeSettings();
     });
 
+    // ตั้งค่ารูปแบบการจับไพ่ (กางทั้งสำรับ 9x12 / กองเดียว)
+    if (els.styleGridBtn) els.styleGridBtn.addEventListener('click', () => setDrawStyle('grid'));
+    if (els.styleStackBtn) els.styleStackBtn.addEventListener('click', () => setDrawStyle('stack'));
+
+    // ตั้งค่า Checkbox เลือกโหมดที่ใช้บ่อย 3 โหมด
+    if (els.favModesChecks) {
+      const inputs = Array.from(els.favModesChecks.querySelectorAll('input[type="checkbox"]'));
+      inputs.forEach((cb) => {
+        cb.checked = state.favModes.includes(cb.value);
+        cb.addEventListener('change', () => {
+          const checked = inputs.filter((i) => i.checked).map((i) => i.value);
+          if (checked.length > 3) {
+            cb.checked = false;
+            showToast('เลือกได้สูงสุด 3 โหมด กรุณายกเลิกโหมดเดิมก่อน');
+            return;
+          }
+          if (checked.length === 0) {
+            cb.checked = true;
+            showToast('ต้องเลือกอย่างน้อย 1 โหมด');
+            return;
+          }
+          state.favModes = checked;
+          try {
+            localStorage.setItem('tarot108_fav_modes', JSON.stringify(state.favModes));
+          } catch (_) {}
+          renderModeSelector();
+          updateStartButtonLabel();
+        });
+      });
+    }
+
+    // ตั้งค่าโหมดกำหนดจำนวนเอง (1-108 ใบ)
+    if (els.customCountInput) {
+      els.customCountInput.value = String(state.customCount);
+      els.customCountInput.addEventListener('change', () => {
+        const total = Number(config.TOTAL_CARDS) || 108;
+        let val = parseInt(els.customCountInput.value, 10);
+        if (Number.isNaN(val) || val < 1) val = 1;
+        if (val > total) val = total;
+        state.customCount = val;
+        els.customCountInput.value = String(val);
+        try {
+          localStorage.setItem('tarot108_custom_count', String(val));
+        } catch (_) {}
+        renderModeSelector();
+        updateStartButtonLabel();
+      });
+    }
+
+    // 9x12 Grid Pick View actions
+    if (els.gridBackBtn) {
+      els.gridBackBtn.addEventListener('click', () => {
+        triggerShuffleDeck(false);
+        switchView('setup');
+      });
+    }
+    if (els.gridShuffleBtn) {
+      els.gridShuffleBtn.addEventListener('click', handleGridShuffle);
+    }
+
     els.reversedToggle.checked = state.allowReversed;
     els.reversedToggle.addEventListener('change', (e) => {
       state.allowReversed = e.target.checked;
@@ -825,9 +1018,21 @@
     els.settingsCloseBtn = document.getElementById('settingsCloseBtn');
 
     els.setupView = document.getElementById('setupView');
+    els.gridPickView = document.getElementById('gridPickView');
     els.stackView = document.getElementById('stackView');
     els.freeView = document.getElementById('freeView');
     els.tableView = document.getElementById('tableView');
+
+    els.styleGridBtn = document.getElementById('styleGridBtn');
+    els.styleStackBtn = document.getElementById('styleStackBtn');
+    els.favModesChecks = document.getElementById('favModesChecks');
+    els.customCountInput = document.getElementById('customCountInput');
+
+    els.gridPickProgress = document.getElementById('gridPickProgress');
+    els.gridPickHint = document.getElementById('gridPickHint');
+    els.spreadDeckGrid = document.getElementById('spreadDeckGrid');
+    els.gridBackBtn = document.getElementById('gridBackBtn');
+    els.gridShuffleBtn = document.getElementById('gridShuffleBtn');
 
     els.setupDeckVisual = document.getElementById('setupDeckVisual');
     els.setupBackCanvas = document.getElementById('setupBackCanvas');
@@ -889,9 +1094,26 @@
       if (rev === '1' || rev === '0') state.allowReversed = rev === '1';
       const ord = localStorage.getItem('tarot108_order_badge');
       if (ord === '1' || ord === '0') state.showOrderBadge = ord === '1';
+
+      const style = localStorage.getItem('tarot108_draw_style');
+      if (style === 'grid' || style === 'stack') state.drawStyle = style;
+
+      const favRaw = localStorage.getItem('tarot108_fav_modes');
+      if (favRaw) {
+        const parsed = JSON.parse(favRaw);
+        if (Array.isArray(parsed) && parsed.length >= 1 && parsed.length <= 3) {
+          state.favModes = parsed;
+        }
+      }
+
+      const customRaw = parseInt(localStorage.getItem('tarot108_custom_count') || '', 10);
+      if (Number.isInteger(customRaw) && customRaw >= 1 && customRaw <= 108) {
+        state.customCount = customRaw;
+      }
     } catch (_) {}
 
     setTheme(savedTheme);
+    setDrawStyle(state.drawStyle);
 
     loadCardIndex(config);
     getAvailableCardIds(config).then((ids) => {
