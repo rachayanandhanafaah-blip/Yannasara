@@ -1,13 +1,13 @@
 {
-  "name": "สำรับไพ่ ๑๐๘",
-  "short_name": "ไพ่ ๑๐๘",
-  "description": "เว็บแอพสุ่มและจับไพ่ 108 ใบ สำหรับตีความด้วยตนเอง",
+  "name": "ญาณสาร",
+  "short_name": "ญาณสาร",
+  "description": "เว็บแอพสุ่มและจับไพ่ ญาณสาร สำหรับตีความด้วยตนเอง",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#091529",
-  "theme_color": "#091529",
+  "background_color": "#081326",
+  "theme_color": "#081326",
   "icons": [
     {
       "src": "./icons/icon-192.png",

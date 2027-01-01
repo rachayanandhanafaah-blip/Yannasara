@@ -1,8 +1,8 @@
 /**
- * ตัวควบคุมหลักของเว็บแอพจับไพ่ 108 ใบ
- * - กองไพ่เดียว จับใบบนสุดเสมอ (Single Stack Top-Card Draw) เป็นมาตรฐานทั้งแอพ
+ * ตัวควบคุมหลักของเว็บแอพจับไพ่ ญาณสาร (108 ใบ)
+ * - กองไพ่เดียว จับใบบนสุดเสมอเป็นมาตรฐานทั้งแอพ (เน้นเห็นไพ่เต็มจอ เมนูอยู่ด้านล่างสุด)
+ * - โหมดจับไปเรื่อย: เริ่มจากไพ่คว่ำ กดจับแล้วหงายหน้าไพ่ทันที ทีละใบ มีปุ่มสุ่มเพิ่มและหน้าสรุป (จำกัดสูงสุดตาม FREE_DRAW_MAX เพื่อความลื่นไหล)
  * - สุ่มเฉพาะใบที่มีภาพอัปโหลดแล้วโดยอัตโนมัติ
- * - ย้ายตัวเลือกเสริม (ไพ่กลับหัว, เลขลำดับ, อัปเดตล้างแคช) ไปไว้ในเมนูตั้งค่า
  */
 (function () {
   const config = window.DECK_CONFIG;
@@ -29,14 +29,15 @@
   ];
 
   const state = {
-    view: 'setup', // 'setup' | 'stack' | 'table'
+    view: 'setup', // 'setup' | 'stack' | 'free' | 'table'
     modeId: '3',
     availableCardIds: [],
     allowReversed: Boolean(config.DEFAULT_ALLOW_REVERSED),
     showOrderBadge: Boolean(config.DEFAULT_SHOW_ORDER_BADGE),
-    theme: 'dark', // 'dark' | 'light'
+    theme: 'dark',
     deck: [],
     drawn: [],
+    freeCurrentIdx: -1, // ดัชนีของใบที่กำลังแสดงในโหมดจับไปเรื่อย (-1 = ยังไม่จับใบแรก ไพ่คว่ำอยู่)
     lightboxIndex: -1,
     lightboxZoomed: false,
   };
@@ -45,6 +46,12 @@
 
   function getSelectedMode() {
     return MODES.find((m) => m.id === state.modeId) || MODES[1];
+  }
+
+  function getFreeDrawMax() {
+    const cap = Number(config.FREE_DRAW_MAX) || 36;
+    const totalPool = state.deck.length + state.drawn.length;
+    return Math.min(cap, totalPool);
   }
 
   function showToast(msg) {
@@ -61,7 +68,10 @@
       renderCardBack(els.setupBackCanvas, config, 360, 540, state.theme);
     }
     if (els.stackBackCanvas) {
-      renderCardBack(els.stackBackCanvas, config, 360, 540, state.theme);
+      renderCardBack(els.stackBackCanvas, config, 480, 720, state.theme);
+    }
+    if (els.freeBackCanvas) {
+      renderCardBack(els.freeBackCanvas, config, 480, 720, state.theme);
     }
     if (els.tableGrid) {
       els.tableGrid.querySelectorAll('.card-back .card-canvas').forEach((canvas) => {
@@ -105,9 +115,9 @@
   function updateStartButtonLabel() {
     const mode = getSelectedMode();
     if (mode.count === null) {
-      els.startBtn.textContent = 'เริ่มจั่วใบบนสุด (จับไปเรื่อย)';
+      els.startBtn.textContent = 'เริ่มโหมดจับไปเรื่อย';
     } else {
-      els.startBtn.textContent = `เริ่มจั่วใบบนสุด (${mode.count} ใบ)`;
+      els.startBtn.textContent = `เริ่มจับไพ่ (${mode.count} ใบ)`;
     }
   }
 
@@ -115,14 +125,11 @@
     state.view = nextView;
     els.setupView.hidden = nextView !== 'setup';
     els.stackView.hidden = nextView !== 'stack';
+    els.freeView.hidden = nextView !== 'free';
     els.tableView.hidden = nextView !== 'table';
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
-  /**
-   * ค่ามาตรฐาน: สุ่มเฉพาะใบที่มีภาพอัปโหลดแล้วโดยอัตโนมัติ
-   * (หากยังตรวจไม่พบภาพเลยจะใช้สำรับ 1..TOTAL_CARDS เป็นตัวสำรอง)
-   */
   function getEffectiveConfig() {
     if (state.availableCardIds.length > 0) {
       return {
@@ -140,6 +147,7 @@
   function triggerShuffleDeck(withFeedback) {
     state.deck = createShuffledDeck(getEffectiveConfig(), state.allowReversed);
     state.drawn = [];
+    state.freeCurrentIdx = -1;
 
     if (withFeedback) {
       els.setupDeckVisual.classList.remove('shuffling');
@@ -154,62 +162,55 @@
       state.deck = createShuffledDeck(getEffectiveConfig(), state.allowReversed);
     }
     state.drawn = [];
-    renderStackView();
-    switchView('stack');
+    state.freeCurrentIdx = -1;
+
+    const mode = getSelectedMode();
+    if (mode.count === null) {
+      renderFreeView();
+      switchView('free');
+    } else {
+      renderStackView();
+      switchView('stack');
+    }
   }
 
-  function drawNextCardFromDeck() {
+  function drawNextCardFromDeck(autoReveal = false) {
     if (state.deck.length === 0) return null;
     const card = state.deck.shift();
     card.drawnOrder = state.drawn.length + 1;
-    card.revealed = false;
+    card.revealed = Boolean(autoReveal);
     state.drawn.push(card);
     preloadCardFront(card, config);
     return card;
   }
 
-  /* ===================== SINGLE STACK VIEW (กองเดียว จับใบบนสุด) ===================== */
+  /* ===================== SINGLE STACK VIEW (โหมด 1–12 ใบ: แตะที่ไพ่เพื่อจั่วใบบนสุด) ===================== */
   function renderStackView() {
     const mode = getSelectedMode();
-    const isFree = mode.count === null;
     const totalPool = state.deck.length + state.drawn.length;
-    const target = isFree ? null : Math.min(mode.count, totalPool);
+    const target = Math.min(mode.count, totalPool);
 
-    renderCardBack(els.stackBackCanvas, config, 360, 540, state.theme);
+    renderCardBack(els.stackBackCanvas, config, 480, 720, state.theme);
 
-    if (isFree) {
-      els.stackProgress.textContent = `จั่วแล้ว ${state.drawn.length} ใบ`;
-      els.stackHint.textContent =
-        state.deck.length > 0
-          ? 'กดสับไพ่ได้ตามใจชอบ แล้วแตะกองไพ่เพื่อจั่วใบบนสุด'
-          : 'จั่วครบทั้งสำรับแล้ว กดเปิดโต๊ะไพ่เพื่อดูภาพ';
-      els.stackGoTableBtn.hidden = state.drawn.length === 0;
-      els.stackGoTableBtn.textContent = `เปิดโต๊ะไพ่ (${state.drawn.length} ใบ) →`;
-    } else {
-      els.stackProgress.textContent = `จั่วแล้ว ${state.drawn.length} / ${target} ใบ`;
-      els.stackHint.textContent =
-        state.drawn.length < target
-          ? `กดสับไพ่ได้ตามใจชอบ แล้วจั่วใบบนสุดอีก ${target - state.drawn.length} ใบ`
-          : 'จั่วครบแล้ว กำลังวางไพ่ลงโต๊ะ...';
-      els.stackGoTableBtn.hidden = true;
-    }
+    els.stackProgress.textContent = `จั่วแล้ว ${state.drawn.length} / ${target} ใบ`;
+    els.stackHint.textContent =
+      state.drawn.length < target
+        ? `แตะที่ไพ่เพื่อจั่วใบบนสุด (อีก ${target - state.drawn.length} ใบ)`
+        : 'จั่วครบแล้ว กำลังวางไพ่ลงโต๊ะ...';
 
     els.stackRemaining.textContent = `เหลือไพ่ในกอง ${state.deck.length} ใบ`;
-    const canDraw = state.deck.length > 0 && (isFree || state.drawn.length < target);
+    const canDraw = state.deck.length > 0 && state.drawn.length < target;
     els.stackDeckBtn.disabled = !canDraw;
-    els.stackDrawTopBtn.disabled = !canDraw;
     els.stackShuffleBtn.disabled = state.deck.length < 2;
   }
 
   function handleStackDrawTop() {
     const mode = getSelectedMode();
-    const isFree = mode.count === null;
-    const target = isFree ? null : Math.min(mode.count, state.deck.length + state.drawn.length);
+    const target = Math.min(mode.count, state.deck.length + state.drawn.length);
 
-    if (state.deck.length === 0) return;
-    if (!isFree && state.drawn.length >= target) return;
+    if (state.deck.length === 0 || state.drawn.length >= target) return;
 
-    const card = drawNextCardFromDeck();
+    const card = drawNextCardFromDeck(false);
     if (!card) return;
 
     els.stackDeckBtn.classList.remove('dealing');
@@ -218,7 +219,7 @@
 
     renderStackView();
 
-    if (!isFree && state.drawn.length >= target) {
+    if (state.drawn.length >= target) {
       setTimeout(() => {
         renderTableView();
         switchView('table');
@@ -235,7 +236,88 @@
     showToast(`สับกองไพ่แล้ว (เหลือ ${state.deck.length} ใบ)`);
   }
 
-  /* ===================== TABLE VIEW (โต๊ะไพ่) ===================== */
+  /* ===================== FREE DRAW VIEW (จับไปเรื่อย: จับแล้วหงายทันที + หน้าสรุป) ===================== */
+  function renderFreeView() {
+    const maxAllowed = getFreeDrawMax();
+    const drawnCount = state.drawn.length;
+    const canDrawMore = drawnCount < maxAllowed && state.deck.length > 0;
+
+    renderCardBack(els.freeBackCanvas, config, 480, 720, state.theme);
+
+    if (drawnCount === 0 || state.freeCurrentIdx < 0) {
+      // ยังไม่จับใบแรก: แสดงไพ่คว่ำเต็มจอ
+      els.freeCardSlot.classList.remove('is-flipped');
+      els.freeProgress.textContent = `พร้อมจับไพ่ (สูงสุด ${maxAllowed} ใบ)`;
+      els.freeHint.textContent = 'แตะที่ไพ่หรือกดปุ่มด้านล่างเพื่อเปิดใบแรก';
+      els.freePager.hidden = true;
+      els.freeViewDrawBtn.textContent = 'จับไพ่ใบแรก';
+      els.freeViewDrawBtn.disabled = !canDrawMore;
+      els.freeSummaryBtn.hidden = true;
+      els.freeViewShuffleBtn.disabled = state.deck.length < 2;
+      return;
+    }
+
+    const currentCard = state.drawn[state.freeCurrentIdx];
+    renderCardFront(els.freeFrontCanvas, currentCard, config, 720, 1080);
+    els.freeCardSlot.classList.add('is-flipped');
+
+    const revText = currentCard.reversed ? ' • กลับหัว' : '';
+    els.freeProgress.textContent = `ใบที่ #${currentCard.drawnOrder}${revText} (จับแล้ว ${drawnCount} / ${maxAllowed})`;
+    els.freeHint.textContent = 'แตะที่ภาพเพื่อขยายเต็มจอ หรือกด "สุ่มเพิ่ม" ด้านล่าง';
+
+    if (drawnCount > 1) {
+      els.freePager.hidden = false;
+      els.freePagerLabel.textContent = `#${state.freeCurrentIdx + 1} / ${drawnCount}`;
+      els.freePrevBtn.disabled = state.freeCurrentIdx <= 0;
+      els.freeNextBtn.disabled = state.freeCurrentIdx >= drawnCount - 1;
+    } else {
+      els.freePager.hidden = true;
+    }
+
+    els.freeViewDrawBtn.disabled = !canDrawMore;
+    els.freeViewDrawBtn.textContent = canDrawMore ? 'สุ่มเพิ่ม (+1)' : `ครบ ${maxAllowed} ใบแล้ว`;
+    els.freeSummaryBtn.hidden = false;
+    els.freeSummaryBtn.textContent = `สรุป (${drawnCount})`;
+    els.freeViewShuffleBtn.disabled = state.deck.length < 2 || !canDrawMore;
+  }
+
+  function handleFreeDrawNext() {
+    const maxAllowed = getFreeDrawMax();
+    if (state.drawn.length >= maxAllowed || state.deck.length === 0) {
+      showToast(`จับครบจำนวนสูงสุด ${maxAllowed} ใบแล้ว`);
+      return;
+    }
+
+    const wasEmpty = state.drawn.length === 0;
+    const card = drawNextCardFromDeck(true);
+    if (!card) return;
+
+    state.freeCurrentIdx = state.drawn.length - 1;
+
+    if (wasEmpty) {
+      // ใบแรก: วาดหน้าไพ่แล้วพลิก 3D จากคว่ำเป็นหงายทันที
+      renderCardFront(els.freeFrontCanvas, card, config, 720, 1080).then(() => {
+        renderFreeView();
+      });
+    } else {
+      // ใบถัดไป: แสดงจังหวะเปลี่ยนใบแล้วหงายภาพใหม่ทันที
+      els.freeCardSlot.classList.remove('swap-pulse');
+      void els.freeCardSlot.offsetWidth;
+      els.freeCardSlot.classList.add('swap-pulse');
+      renderFreeView();
+    }
+  }
+
+  function handleFreeShuffle() {
+    if (state.deck.length < 2) return;
+    state.deck = reshuffleRemaining(state.deck, state.allowReversed);
+    els.freeCardSlot.classList.remove('shuffling');
+    void els.freeCardSlot.offsetWidth;
+    els.freeCardSlot.classList.add('shuffling');
+    showToast(`สับกองที่เหลือแล้ว (${state.deck.length} ใบ)`);
+  }
+
+  /* ===================== TABLE VIEW (โต๊ะไพ่ / หน้าสรุป) ===================== */
   function getSpreadClass() {
     const mode = getSelectedMode();
     if (mode.count === null) return 'spread-free';
@@ -247,19 +329,15 @@
     const isFree = mode.count === null;
 
     els.tableTitle.textContent = isFree
-      ? `โหมดจับไปเรื่อย (${state.drawn.length} / ${state.drawn.length + state.deck.length} ใบ)`
+      ? `สรุปไพ่ที่จับไป (${state.drawn.length} ใบ)`
       : `โหมด ${mode.label}`;
 
-    els.freeBar.hidden = !isFree;
-    if (isFree) {
-      const remaining = state.deck.length;
-      els.freeDrawBtn.disabled = remaining === 0;
-      els.freeDrawBtn.textContent =
-        remaining > 0 ? `+ จั่วใบบนสุดเพิ่ม 1 ใบ (เหลือ ${remaining})` : 'จั่วครบทั้งสำรับแล้ว';
-      els.freeReshuffleBtn.disabled = remaining < 2;
-    }
+    const canDrawMoreFree = isFree && state.drawn.length < getFreeDrawMax() && state.deck.length > 0;
+    els.backToFreeBtn.hidden = !isFree;
+    els.backToFreeBtn.textContent = canDrawMoreFree ? '← กลับไปสุ่มเพิ่ม' : '← กลับดูทีละใบ';
 
     const allRevealed = state.drawn.length > 0 && state.drawn.every((c) => c.revealed);
+    els.flipAllBtn.hidden = isFree;
     els.flipAllBtn.textContent = allRevealed ? 'เปิดครบทุกใบแล้ว' : 'เปิดทั้งหมด';
     els.flipAllBtn.disabled = allRevealed;
 
@@ -474,42 +552,54 @@
     els.shuffleBtn.addEventListener('click', () => triggerShuffleDeck(true));
     els.startBtn.addEventListener('click', startSession);
 
-    // Single Stack View actions
+    // Fixed Stack View actions
     els.stackBackBtn.addEventListener('click', () => {
       triggerShuffleDeck(false);
       switchView('setup');
     });
-    els.stackGoTableBtn.addEventListener('click', () => {
-      if (state.drawn.length === 0) return;
+    els.stackDeckBtn.addEventListener('click', handleStackDrawTop);
+    els.stackShuffleBtn.addEventListener('click', handleStackShuffle);
+
+    // Free Draw View actions
+    els.freeBackBtn.addEventListener('click', () => {
+      triggerShuffleDeck(false);
+      switchView('setup');
+    });
+    els.freeViewShuffleBtn.addEventListener('click', handleFreeShuffle);
+    els.freeViewDrawBtn.addEventListener('click', handleFreeDrawNext);
+    els.freeSummaryBtn.addEventListener('click', () => {
       renderTableView();
       switchView('table');
     });
-    els.stackDeckBtn.addEventListener('click', handleStackDrawTop);
-    els.stackDrawTopBtn.addEventListener('click', handleStackDrawTop);
-    els.stackShuffleBtn.addEventListener('click', handleStackShuffle);
+    els.freeCardSlot.addEventListener('click', () => {
+      if (state.drawn.length === 0 || state.freeCurrentIdx < 0) {
+        handleFreeDrawNext();
+      } else {
+        openLightbox(state.freeCurrentIdx);
+      }
+    });
+    els.freePrevBtn.addEventListener('click', () => {
+      if (state.freeCurrentIdx > 0) {
+        state.freeCurrentIdx -= 1;
+        renderFreeView();
+      }
+    });
+    els.freeNextBtn.addEventListener('click', () => {
+      if (state.freeCurrentIdx < state.drawn.length - 1) {
+        state.freeCurrentIdx += 1;
+        renderFreeView();
+      }
+    });
 
     // Table View actions
+    els.backToFreeBtn.addEventListener('click', () => {
+      renderFreeView();
+      switchView('free');
+    });
     els.flipAllBtn.addEventListener('click', flipAllCards);
     els.restartBtn.addEventListener('click', () => {
       triggerShuffleDeck(false);
       switchView('setup');
-    });
-
-    // Free Draw bar
-    els.freeDrawBtn.addEventListener('click', () => {
-      const card = drawNextCardFromDeck();
-      if (!card) return;
-      renderTableView();
-      const lastSlot = els.tableGrid.lastElementChild;
-      if (lastSlot) {
-        lastSlot.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }
-    });
-
-    els.freeReshuffleBtn.addEventListener('click', () => {
-      if (state.deck.length < 2) return;
-      state.deck = reshuffleRemaining(state.deck, state.allowReversed);
-      showToast(`สับกองที่เหลือ ${state.deck.length} ใบแล้ว`);
     });
 
     // Lightbox events
@@ -581,6 +671,7 @@
 
     els.setupView = document.getElementById('setupView');
     els.stackView = document.getElementById('stackView');
+    els.freeView = document.getElementById('freeView');
     els.tableView = document.getElementById('tableView');
 
     els.setupDeckVisual = document.getElementById('setupDeckVisual');
@@ -593,23 +684,32 @@
     els.startBtn = document.getElementById('startBtn');
 
     els.stackBackBtn = document.getElementById('stackBackBtn');
-    els.stackGoTableBtn = document.getElementById('stackGoTableBtn');
     els.stackProgress = document.getElementById('stackProgress');
     els.stackHint = document.getElementById('stackHint');
     els.stackDeckBtn = document.getElementById('stackDeckBtn');
     els.stackBackCanvas = document.getElementById('stackBackCanvas');
     els.stackRemaining = document.getElementById('stackRemaining');
     els.stackShuffleBtn = document.getElementById('stackShuffleBtn');
-    els.stackDrawTopBtn = document.getElementById('stackDrawTopBtn');
+
+    els.freeProgress = document.getElementById('freeProgress');
+    els.freeHint = document.getElementById('freeHint');
+    els.freeCardSlot = document.getElementById('freeCardSlot');
+    els.freeBackCanvas = document.getElementById('freeBackCanvas');
+    els.freeFrontCanvas = document.getElementById('freeFrontCanvas');
+    els.freePager = document.getElementById('freePager');
+    els.freePrevBtn = document.getElementById('freePrevBtn');
+    els.freeNextBtn = document.getElementById('freeNextBtn');
+    els.freePagerLabel = document.getElementById('freePagerLabel');
+    els.freeBackBtn = document.getElementById('freeBackBtn');
+    els.freeViewShuffleBtn = document.getElementById('freeViewShuffleBtn');
+    els.freeViewDrawBtn = document.getElementById('freeViewDrawBtn');
+    els.freeSummaryBtn = document.getElementById('freeSummaryBtn');
 
     els.tableTitle = document.getElementById('tableTitle');
+    els.backToFreeBtn = document.getElementById('backToFreeBtn');
     els.flipAllBtn = document.getElementById('flipAllBtn');
     els.restartBtn = document.getElementById('restartBtn');
     els.tableGrid = document.getElementById('tableGrid');
-
-    els.freeBar = document.getElementById('freeBar');
-    els.freeDrawBtn = document.getElementById('freeDrawBtn');
-    els.freeReshuffleBtn = document.getElementById('freeReshuffleBtn');
 
     els.lightbox = document.getElementById('lightbox');
     els.lightboxTitle = document.getElementById('lightboxTitle');
@@ -623,7 +723,7 @@
 
     els.toast = document.getElementById('toast');
 
-    els.appTitle.textContent = config.APP_TITLE || 'สำรับไพ่ ๑๐๘';
+    els.appTitle.textContent = config.APP_TITLE || 'ญาณสาร';
     els.appSubtitle.textContent = config.APP_SUBTITLE || '';
     document.title = els.appTitle.textContent;
 
@@ -638,7 +738,6 @@
 
     setTheme(savedTheme);
 
-    // โหลดแผนที่ชื่อไฟล์ไพ่และหลังไพ่ทั้ง 2 โหมดล่วงหน้า
     loadCardIndex(config);
     getAvailableCardIds(config).then((ids) => {
       state.availableCardIds = ids;

@@ -8,12 +8,12 @@
   <!-- รองรับ Add to Home Screen บน iPhone (Safari) และ Android (Chrome) -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-  <meta name="apple-mobile-web-app-title" content="ไพ่ ๑๐๘" />
-  <link rel="icon" type="image/png" href="./icons/icon-192.png?v=5" />
-  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=5" />
-  <link rel="manifest" href="./manifest.json?v=5" />
+  <meta name="apple-mobile-web-app-title" content="ญาณสาร" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png?v=7" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=7" />
+  <link rel="manifest" href="./manifest.json?v=7" />
 
-  <title>สำรับไพ่ ๑๐๘</title>
+  <title>ญาณสาร</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -21,12 +21,12 @@
     href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@600;700&family=Sarabun:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./assets/css/style.css?v=6" />
+  <link rel="stylesheet" href="./assets/css/style.css?v=7" />
 </head>
 <body>
   <header class="app-header">
     <div class="brand-wrap">
-      <h1 id="appTitle" class="brand-title">สำรับไพ่ ๑๐๘</h1>
+      <h1 id="appTitle" class="brand-title">ญาณสาร</h1>
       <p id="appSubtitle" class="brand-subtitle"></p>
     </div>
     <div class="header-actions">
@@ -62,43 +62,76 @@
         </div>
 
         <div class="primary-actions">
-          <button id="startBtn" type="button" class="btn-primary">เริ่มจั่วใบบนสุด (3 ใบ)</button>
+          <button id="startBtn" type="button" class="btn-primary">เริ่มจับไพ่ (3 ใบ)</button>
         </div>
       </div>
     </section>
 
-    <!-- หน้า 2: กองไพ่เดียว จับใบบนสุดเสมอ + กดสับไพ่ได้ -->
-    <section id="stackView" hidden>
-      <div class="pick-header">
-        <button id="stackBackBtn" type="button" class="ghost-btn">← ย้อนกลับ</button>
-        <button id="stackGoTableBtn" type="button" class="ghost-btn" hidden>เปิดโต๊ะไพ่ →</button>
+    <!-- หน้า 2A: กองไพ่เดียว (โหมดกำหนดจำนวน 1–12 ใบ) — เน้นไพ่เต็มจอ แตะที่ไพ่เพื่อจั่วใบบนสุด เมนูอยู่ล่างสุด -->
+    <section id="stackView" class="full-stage-view" hidden>
+      <div class="stage-status-compact">
+        <span id="stackProgress" class="pick-progress">จั่วแล้ว 0 / 3 ใบ</span>
+        <span id="stackHint" class="pick-hint">แตะที่ไพ่เพื่อจั่วใบบนสุด</span>
       </div>
 
-      <div class="pick-status">
-        <div id="stackProgress" class="pick-progress">จั่วแล้ว 0 / 3 ใบ</div>
-        <div id="stackHint" class="pick-hint">กดสับไพ่ได้ตามใจชอบ แล้วแตะกองไพ่เพื่อจั่วใบบนสุด</div>
-      </div>
-
-      <div class="stack-stage">
-        <button id="stackDeckBtn" type="button" class="deck-stack stack-deck-btn" aria-label="แตะเพื่อจั่วไพ่ใบบนสุด">
+      <div class="hero-card-area">
+        <button id="stackDeckBtn" type="button" class="deck-stack hero-deck-btn" aria-label="แตะที่ไพ่เพื่อจั่วใบบนสุด">
           <canvas id="stackBackCanvas" class="card-canvas"></canvas>
           <div class="card-shield"></div>
         </button>
+      </div>
 
-        <div id="stackRemaining" class="stack-remaining">เหลือไพ่ในกอง</div>
+      <div id="stackRemaining" class="stack-remaining">เหลือไพ่ในกอง</div>
 
-        <div class="stack-actions">
-          <button id="stackShuffleBtn" type="button" class="btn-secondary">สับไพ่</button>
-          <button id="stackDrawTopBtn" type="button" class="btn-primary">จั่วใบบนสุด</button>
-        </div>
+      <div class="bottom-dock">
+        <button id="stackBackBtn" type="button" class="btn-secondary dock-btn">← ย้อนกลับ</button>
+        <button id="stackShuffleBtn" type="button" class="btn-secondary dock-btn">สับไพ่</button>
       </div>
     </section>
 
-    <!-- หน้า 3: โต๊ะไพ่ -->
+    <!-- หน้า 2B: โหมดจับไปเรื่อย — ไพ่เต็มจอ จับแล้วหงายหน้าไพ่ทันที + ปุ่มสุ่มเพิ่มและสรุปด้านล่าง -->
+    <section id="freeView" class="full-stage-view" hidden>
+      <div class="stage-status-compact">
+        <span id="freeProgress" class="pick-progress">พร้อมจับไพ่ใบแรก</span>
+        <span id="freeHint" class="pick-hint">กดสับไพ่ หรือแตะไพ่ / ปุ่มด้านล่างเพื่อเปิดใบแรก</span>
+      </div>
+
+      <div class="hero-card-area">
+        <div id="freeCardSlot" class="hero-flip-slot" role="button" tabindex="0" aria-label="ไพ่ในโหมดจับไปเรื่อย">
+          <div class="card-inner">
+            <div class="card-face card-back">
+              <canvas id="freeBackCanvas" class="card-canvas"></canvas>
+              <div class="card-shield"></div>
+            </div>
+            <div class="card-face card-front">
+              <canvas id="freeFrontCanvas" class="card-canvas"></canvas>
+              <div class="card-shield"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- แถบเลื่อนดูใบก่อนหน้า/ถัดไปเมื่อจับไปแล้วมากกว่า 1 ใบ -->
+      <div id="freePager" class="free-pager" hidden>
+        <button id="freePrevBtn" type="button" class="ghost-btn">‹ ใบก่อนหน้า</button>
+        <span id="freePagerLabel" class="free-pager-label">#1 / 1</span>
+        <button id="freeNextBtn" type="button" class="ghost-btn">ใบถัดไป ›</button>
+      </div>
+
+      <div class="bottom-dock bottom-dock-free">
+        <button id="freeBackBtn" type="button" class="btn-secondary dock-btn-sm">← ออก</button>
+        <button id="freeViewShuffleBtn" type="button" class="btn-secondary dock-btn-sm">สับกอง</button>
+        <button id="freeViewDrawBtn" type="button" class="btn-primary dock-btn-main">จับไพ่ใบแรก</button>
+        <button id="freeSummaryBtn" type="button" class="btn-secondary dock-btn-sm" hidden>สรุป (0)</button>
+      </div>
+    </section>
+
+    <!-- หน้า 3: โต๊ะไพ่ / หน้าสรุปไพ่ทั้งหมดที่จับไป -->
     <section id="tableView" hidden>
       <div class="table-toolbar">
         <h2 id="tableTitle" class="table-title">โต๊ะไพ่</h2>
         <div class="toolbar-actions">
+          <button id="backToFreeBtn" type="button" class="ghost-btn" hidden>← กลับไปสุ่มเพิ่ม</button>
           <button id="flipAllBtn" type="button" class="btn-small-gold">เปิดทั้งหมด</button>
           <button id="restartBtn" type="button" class="ghost-btn">เริ่มใหม่</button>
         </div>
@@ -107,12 +140,6 @@
       <p class="table-tip">แตะที่ไพ่เพื่อพลิกเปิด • แตะไพ่ที่เปิดแล้วเพื่อขยายดูรายละเอียดเต็มจอ</p>
 
       <div id="tableGrid" class="table-grid"></div>
-
-      <!-- แถบตรึงด้านล่างสำหรับโหมดจับไปเรื่อย -->
-      <div id="freeBar" class="free-bar" hidden>
-        <button id="freeReshuffleBtn" type="button" class="btn-secondary">สับกองที่เหลือ</button>
-        <button id="freeDrawBtn" type="button" class="btn-primary">+ จั่วใบบนสุดเพิ่ม 1 ใบ</button>
-      </div>
     </section>
   </main>
 
@@ -168,11 +195,11 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./assets/js/config.js?v=5"></script>
-  <script src="./assets/js/shuffle.js?v=5"></script>
-  <script src="./assets/js/protection.js?v=5"></script>
-  <script src="./assets/js/renderer.js?v=5"></script>
-  <script src="./assets/js/app.js?v=5"></script>
-  <script src="./assets/js/updater.js?v=5"></script>
+  <script src="./assets/js/config.js?v=7"></script>
+  <script src="./assets/js/shuffle.js?v=7"></script>
+  <script src="./assets/js/protection.js?v=7"></script>
+  <script src="./assets/js/renderer.js?v=7"></script>
+  <script src="./assets/js/app.js?v=7"></script>
+  <script src="./assets/js/updater.js?v=7"></script>
 </body>
 </html>

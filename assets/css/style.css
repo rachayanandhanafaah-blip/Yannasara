@@ -393,48 +393,146 @@ button {
   pointer-events: none;
 }
 
-/* ==================== SINGLE STACK VIEW (กองเดียว จับใบบนสุด) ==================== */
-.stack-stage {
+/* ==================== FULL-CARD STAGE & BOTTOM DOCK ==================== */
+.full-stage-view {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
-  padding: 12px 0 24px;
+  min-height: calc(100dvh - 110px - var(--safe-bottom));
+  padding-bottom: calc(82px + var(--safe-bottom));
+  gap: 10px;
 }
 
-.stack-deck-btn {
+.stage-status-compact {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+}
+
+.hero-card-area {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 0;
+}
+
+.hero-deck-btn {
   padding: 0;
   border: 1px solid var(--border-strong);
   background: var(--bg-elevated);
-  width: min(220px, 56vw);
+  height: min(56dvh, 470px);
+  width: auto;
+  max-width: 82vw;
+  aspect-ratio: 2 / 3;
   transition: transform 0.16s ease;
 }
 
-.stack-deck-btn:active {
+.hero-deck-btn:active {
   transform: translateY(-6px) scale(0.98);
 }
 
-.stack-deck-btn.dealing {
+.hero-deck-btn.dealing {
+  animation: dealTopCard 0.26s ease-out;
+}
+
+.hero-flip-slot {
+  height: min(58dvh, 500px);
+  max-width: 84vw;
+  aspect-ratio: 2 / 3;
+  perspective: 1200px;
+  -webkit-perspective: 1200px;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.hero-flip-slot.is-flipped .card-inner {
+  transform: rotateY(180deg);
+  -webkit-transform: rotateY(180deg);
+}
+
+.hero-flip-slot.shuffling {
+  animation: shufflePulse 0.45s ease-in-out;
+}
+
+.hero-flip-slot.swap-pulse {
   animation: dealTopCard 0.26s ease-out;
 }
 
 @keyframes dealTopCard {
   0% { transform: translateY(0) scale(1); }
-  45% { transform: translateY(-16px) scale(1.03); }
+  45% { transform: translateY(-14px) scale(1.02); }
   100% { transform: translateY(0) scale(1); }
 }
 
 .stack-remaining {
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   color: var(--text-muted);
 }
 
-.stack-actions {
-  display: grid;
-  grid-template-columns: 1fr 1.4fr;
-  gap: 10px;
-  width: 100%;
-  max-width: 340px;
+.free-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.free-pager-label {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--gold-strong);
+  min-width: 64px;
+  text-align: center;
+}
+
+.bottom-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px calc(14px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(14px + var(--safe-left));
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid var(--border);
+}
+
+.dock-btn {
+  flex: 1;
+  max-width: 200px;
+  padding: 11px 14px;
+  font-size: 0.92rem;
+}
+
+.bottom-dock-free {
+  max-width: 100%;
+}
+
+.dock-btn-sm {
+  width: auto;
+  padding: 11px 12px;
+  font-size: 0.84rem;
+  white-space: nowrap;
+}
+
+.dock-btn-main {
+  flex: 1;
+  max-width: 240px;
+  padding: 12px 14px;
+  font-size: 0.94rem;
+  white-space: nowrap;
 }
 
 /* ==================== TABLE VIEW (โต๊ะไพ่) ==================== */
