@@ -1012,7 +1012,18 @@
     });
   }
 
+  function detectPlatformOS() {
+    const ua = navigator.userAgent || '';
+    const isIOS =
+      /iPad|iPhone|iPod/i.test(ua) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (isIOS) return 'ios';
+    if (/Android/i.test(ua)) return 'android';
+    return 'desktop';
+  }
+
   function init() {
+    document.documentElement.setAttribute('data-os', detectPlatformOS());
     initProtection();
     lockAppViewportZoom();
 

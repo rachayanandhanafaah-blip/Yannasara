@@ -1163,6 +1163,37 @@ button {
   box-shadow: none;
 }
 
+/* ==================== แยกระยะขอบล่างระหว่าง iPhone (iOS) กับ Android ==================== */
+/* ฝั่ง iPhone: กดแถบปุ่มล่างให้ชิดเหนือขีด Home Indicator พอดี ไม่ลอยสูง */
+[data-os='ios'] .bottom-dock {
+  padding-top: 8px;
+  padding-bottom: max(8px, calc(var(--safe-bottom) - 22px));
+}
+
+[data-os='ios'] .grid-pick-view {
+  padding-bottom: calc(64px + var(--safe-bottom));
+}
+
+/* ฝั่ง Android: เผื่อระยะพ้นแถบเมนู 3 ปุ่มด้านล่างของระบบ ไม่ให้บังปุ่มเริ่มจับไพ่และแถบปุ่มล่าง */
+[data-os='android'] .app-main {
+  padding-bottom: calc(96px + var(--safe-bottom));
+}
+
+[data-os='android'] .setup-panel {
+  margin-bottom: 48px;
+}
+
+[data-os='android'] .bottom-dock {
+  padding-top: 10px;
+  padding-bottom: max(28px, calc(16px + var(--safe-bottom)));
+}
+
+[data-os='android'] .grid-pick-view,
+[data-os='android'] .full-stage-view {
+  padding-bottom: calc(108px + var(--safe-bottom));
+}
+
+
 
 
 
