@@ -1,5 +1,8 @@
 /**
  * ตัวควบคุมหลักของเว็บแอพจับไพ่ 108 ใบ
+ * - กองไพ่เดียว จับใบบนสุดเสมอ (Single Stack Top-Card Draw) เป็นมาตรฐานทั้งแอพ
+ * - สุ่มเฉพาะใบที่มีภาพอัปโหลดแล้วโดยอัตโนมัติ
+ * - ย้ายตัวเลือกเสริม (ไพ่กลับหัว, เลขลำดับ, อัปเดตล้างแคช) ไปไว้ในเมนูตั้งค่า
  */
 (function () {
   const config = window.DECK_CONFIG;
@@ -26,22 +29,18 @@
   ];
 
   const state = {
-    view: 'setup', // 'setup' | 'pick' | 'table'
+    view: 'setup', // 'setup' | 'stack' | 'table'
     modeId: '3',
-    readyOnly: Boolean(config.READY_ONLY_MODE),
     availableCardIds: [],
     allowReversed: Boolean(config.DEFAULT_ALLOW_REVERSED),
     showOrderBadge: Boolean(config.DEFAULT_SHOW_ORDER_BADGE),
-    drawStyle: config.DEFAULT_DRAW_STYLE || 'pick',
     theme: 'dark', // 'dark' | 'light'
-    deck: [], // ไพ่ที่เหลือในกอง
-    drawn: [], // ไพ่ที่ถูกจั่วขึ้นมาแล้ว
-    shuffleCount: 0,
+    deck: [],
+    drawn: [],
     lightboxIndex: -1,
     lightboxZoomed: false,
   };
 
-  // DOM refs
   const els = {};
 
   function getSelectedMode() {
@@ -63,11 +62,6 @@
     }
     if (els.stackBackCanvas) {
       renderCardBack(els.stackBackCanvas, config, 360, 540, state.theme);
-    }
-    if (els.cardRibbon) {
-      els.cardRibbon.querySelectorAll('.ribbon-card .card-canvas').forEach((canvas) => {
-        renderCardBack(canvas, config, 200, 300, state.theme);
-      });
     }
     if (els.tableGrid) {
       els.tableGrid.querySelectorAll('.card-back .card-canvas').forEach((canvas) => {
@@ -110,44 +104,27 @@
 
   function updateStartButtonLabel() {
     const mode = getSelectedMode();
-    if (state.drawStyle === 'stack') {
-      els.startBtn.textContent =
-        mode.count === null
-          ? 'เริ่มกองไพ่เดียว (จั่วใบบนสุดไปเรื่อย)'
-          : `เริ่มกองไพ่เดียว (จั่วใบบนสุด ${mode.count} ใบ)`;
-      return;
-    }
     if (mode.count === null) {
-      els.startBtn.textContent = 'เริ่มสับไพ่และจั่วทีละใบ';
-    } else if (state.drawStyle === 'quick') {
-      els.startBtn.textContent = `สับและสุ่มไพ่ ${mode.count} ใบทันที`;
+      els.startBtn.textContent = 'เริ่มจั่วใบบนสุด (จับไปเรื่อย)';
     } else {
-      els.startBtn.textContent = `สับไพ่และเลือกหยิบ ${mode.count} ใบ`;
+      els.startBtn.textContent = `เริ่มจั่วใบบนสุด (${mode.count} ใบ)`;
     }
-  }
-
-  function setDrawStyle(style) {
-    state.drawStyle = style;
-    if (els.styleStackBtn) els.styleStackBtn.classList.toggle('active', style === 'stack');
-    if (els.stylePickBtn) els.stylePickBtn.classList.toggle('active', style === 'pick');
-    if (els.styleQuickBtn) els.styleQuickBtn.classList.toggle('active', style === 'quick');
-    updateStartButtonLabel();
-    try {
-      localStorage.setItem('tarot108_draw_style', style);
-    } catch (_) {}
   }
 
   function switchView(nextView) {
     state.view = nextView;
     els.setupView.hidden = nextView !== 'setup';
-    els.pickView.hidden = nextView !== 'pick';
-    if (els.stackView) els.stackView.hidden = nextView !== 'stack';
+    els.stackView.hidden = nextView !== 'stack';
     els.tableView.hidden = nextView !== 'table';
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
+  /**
+   * ค่ามาตรฐาน: สุ่มเฉพาะใบที่มีภาพอัปโหลดแล้วโดยอัตโนมัติ
+   * (หากยังตรวจไม่พบภาพเลยจะใช้สำรับ 1..TOTAL_CARDS เป็นตัวสำรอง)
+   */
   function getEffectiveConfig() {
-    if (state.readyOnly && state.availableCardIds.length > 0) {
+    if (state.availableCardIds.length > 0) {
       return {
         ...config,
         READY_ONLY_MODE: true,
@@ -156,20 +133,19 @@
     }
     return {
       ...config,
-      READY_ONLY_MODE: Boolean(config.READY_ONLY_MODE && state.readyOnly),
+      READY_ONLY_MODE: false,
     };
   }
 
   function triggerShuffleDeck(withFeedback) {
     state.deck = createShuffledDeck(getEffectiveConfig(), state.allowReversed);
     state.drawn = [];
-    state.shuffleCount += 1;
 
     if (withFeedback) {
       els.setupDeckVisual.classList.remove('shuffling');
       void els.setupDeckVisual.offsetWidth;
       els.setupDeckVisual.classList.add('shuffling');
-      showToast(`สับสำรับครบ ${state.deck.length} ใบแล้ว`);
+      showToast(`สับสำรับแล้ว (${state.deck.length} ใบ)`);
     }
   }
 
@@ -178,34 +154,8 @@
       state.deck = createShuffledDeck(getEffectiveConfig(), state.allowReversed);
     }
     state.drawn = [];
-
-    const mode = getSelectedMode();
-    const targetCount = mode.count === null ? null : Math.min(mode.count, state.deck.length);
-
-    if (state.drawStyle === 'stack') {
-      renderStackView();
-      switchView('stack');
-      return;
-    }
-
-    if (targetCount === null) {
-      // โหมดจับไปเรื่อย: เข้าหน้าโต๊ะและจั่วใบแรกให้ทันที 1 ใบ
-      drawNextCardFromDeck();
-      renderTableView();
-      switchView('table');
-      return;
-    }
-
-    if (state.drawStyle === 'quick') {
-      for (let i = 0; i < targetCount; i++) {
-        drawNextCardFromDeck();
-      }
-      renderTableView();
-      switchView('table');
-    } else {
-      renderPickView();
-      switchView('pick');
-    }
+    renderStackView();
+    switchView('stack');
   }
 
   function drawNextCardFromDeck() {
@@ -216,76 +166,6 @@
     state.drawn.push(card);
     preloadCardFront(card, config);
     return card;
-  }
-
-  function drawSpecificCardFromDeck(deckIndex) {
-    if (deckIndex < 0 || deckIndex >= state.deck.length) return null;
-    const [card] = state.deck.splice(deckIndex, 1);
-    card.drawnOrder = state.drawn.length + 1;
-    card.revealed = false;
-    state.drawn.push(card);
-    preloadCardFront(card, config);
-    return card;
-  }
-
-  /* ===================== PICK VIEW (เลือกหยิบเองจากกองคลี่) ===================== */
-  function renderPickView() {
-    const mode = getSelectedMode();
-    const target = Math.min(mode.count, state.deck.length + state.drawn.length);
-    els.pickProgress.textContent = `เลือกแล้ว ${state.drawn.length} / ${target} ใบ`;
-    els.pickHint.textContent =
-      state.drawn.length < target
-        ? `เลื่อนกองไพ่แล้วแตะเลือกอีก ${target - state.drawn.length} ใบ`
-        : 'เลือกครบแล้ว กำลังวางไพ่ลงโต๊ะ...';
-
-    els.cardRibbon.innerHTML = '';
-    const frag = document.createDocumentFragment();
-
-    state.deck.forEach((card, idx) => {
-      const item = document.createElement('button');
-      item.type = 'button';
-      item.className = 'ribbon-card';
-      item.setAttribute('aria-label', `เลือกไพ่ใบที่ ${idx + 1} ในกอง`);
-
-      const canvas = document.createElement('canvas');
-      canvas.className = 'card-canvas';
-      renderCardBack(canvas, config, 200, 300, state.theme);
-
-      const shield = document.createElement('div');
-      shield.className = 'card-shield';
-
-      item.appendChild(canvas);
-      item.appendChild(shield);
-
-      item.addEventListener('click', () => {
-        if (item.classList.contains('picked')) return;
-        const currentTarget = Math.min(mode.count, state.deck.length + state.drawn.length);
-        if (state.drawn.length >= currentTarget) return;
-
-        item.classList.add('picked');
-        const realIdx = state.deck.findIndex((c) => c.id === card.id);
-        if (realIdx !== -1) {
-          drawSpecificCardFromDeck(realIdx);
-        }
-
-        els.pickProgress.textContent = `เลือกแล้ว ${state.drawn.length} / ${currentTarget} ใบ`;
-
-        if (state.drawn.length >= currentTarget) {
-          setTimeout(() => {
-            renderTableView();
-            switchView('table');
-          }, 220);
-        } else {
-          els.pickHint.textContent = `เลื่อนกองไพ่แล้วแตะเลือกอีก ${
-            currentTarget - state.drawn.length
-          } ใบ`;
-        }
-      });
-
-      frag.appendChild(item);
-    });
-
-    els.cardRibbon.appendChild(frag);
   }
 
   /* ===================== SINGLE STACK VIEW (กองเดียว จับใบบนสุด) ===================== */
@@ -301,8 +181,8 @@
       els.stackProgress.textContent = `จั่วแล้ว ${state.drawn.length} ใบ`;
       els.stackHint.textContent =
         state.deck.length > 0
-          ? 'กดสับไพ่กี่ครั้งก็ได้ แล้วแตะกองไพ่เพื่อจั่วใบบนสุด'
-          : 'จั่วครบทั้งสำรับแล้ว กดไปที่โต๊ะไพ่เพื่อเปิดดู';
+          ? 'กดสับไพ่ได้ตามใจชอบ แล้วแตะกองไพ่เพื่อจั่วใบบนสุด'
+          : 'จั่วครบทั้งสำรับแล้ว กดเปิดโต๊ะไพ่เพื่อดูภาพ';
       els.stackGoTableBtn.hidden = state.drawn.length === 0;
       els.stackGoTableBtn.textContent = `เปิดโต๊ะไพ่ (${state.drawn.length} ใบ) →`;
     } else {
@@ -375,7 +255,7 @@
       const remaining = state.deck.length;
       els.freeDrawBtn.disabled = remaining === 0;
       els.freeDrawBtn.textContent =
-        remaining > 0 ? `+ จั่วเพิ่ม 1 ใบ (เหลือ ${remaining})` : 'จั่วครบทั้งสำรับแล้ว';
+        remaining > 0 ? `+ จั่วใบบนสุดเพิ่ม 1 ใบ (เหลือ ${remaining})` : 'จั่วครบทั้งสำรับแล้ว';
       els.freeReshuffleBtn.disabled = remaining < 2;
     }
 
@@ -400,7 +280,6 @@
     const inner = document.createElement('div');
     inner.className = 'card-inner';
 
-    // หน้าหลังไพ่
     const backFace = document.createElement('div');
     backFace.className = 'card-face card-back';
     const backCanvas = document.createElement('canvas');
@@ -411,7 +290,6 @@
     backFace.appendChild(backCanvas);
     backFace.appendChild(backShield);
 
-    // หน้าไพ่จริง
     const frontFace = document.createElement('div');
     frontFace.className = 'card-face card-front';
     const frontCanvas = document.createElement('canvas');
@@ -427,7 +305,6 @@
     inner.appendChild(backFace);
     inner.appendChild(frontFace);
 
-    // ป้ายลำดับการจั่ว
     const meta = document.createElement('div');
     meta.className = 'card-meta';
     if (state.showOrderBadge) {
@@ -506,6 +383,17 @@
     }
   }
 
+  /* ===================== SETTINGS MODAL ===================== */
+  function openSettings() {
+    els.settingsModal.hidden = false;
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeSettings() {
+    els.settingsModal.hidden = true;
+    document.body.style.overflow = '';
+  }
+
   /* ===================== LIGHTBOX (ขยายดูภาพเต็มจอ) ===================== */
   function openLightbox(index) {
     state.lightboxIndex = index;
@@ -555,85 +443,53 @@
       setTheme(state.theme === 'dark' ? 'light' : 'dark');
     });
 
-    if (els.readyOnlyToggle) {
-      els.readyOnlyToggle.checked = state.readyOnly;
-      els.readyOnlyToggle.addEventListener('change', (e) => {
-        state.readyOnly = e.target.checked;
-        triggerShuffleDeck(false);
-        showToast(
-          state.readyOnly && state.availableCardIds.length > 0
-            ? `สลับเป็นสุ่มเฉพาะ ${state.availableCardIds.length} ใบที่มีภาพแล้ว`
-            : `สลับเป็นสุ่มครบทั้ง ${config.TOTAL_CARDS} ใบ`
-        );
-      });
-    }
+    els.settingsBtn.addEventListener('click', openSettings);
+    els.settingsCloseBtn.addEventListener('click', closeSettings);
+    els.settingsModal.addEventListener('click', (e) => {
+      if (e.target === els.settingsModal) closeSettings();
+    });
 
     els.reversedToggle.checked = state.allowReversed;
     els.reversedToggle.addEventListener('change', (e) => {
       state.allowReversed = e.target.checked;
-      triggerShuffleDeck(false);
+      try {
+        localStorage.setItem('tarot108_reversed', state.allowReversed ? '1' : '0');
+      } catch (_) {}
+      if (state.view === 'setup') {
+        triggerShuffleDeck(false);
+      }
     });
 
     els.orderToggle.checked = state.showOrderBadge;
     els.orderToggle.addEventListener('change', (e) => {
       state.showOrderBadge = e.target.checked;
-    });
-
-    if (els.styleStackBtn) {
-      els.styleStackBtn.addEventListener('click', () => setDrawStyle('stack'));
-    }
-
-    els.stylePickBtn.addEventListener('click', () => setDrawStyle('pick'));
-    els.styleQuickBtn.addEventListener('click', () => setDrawStyle('quick'));
-
-    // Single Stack View actions
-    if (els.stackBackBtn) {
-      els.stackBackBtn.addEventListener('click', () => {
-        triggerShuffleDeck(false);
-        switchView('setup');
-      });
-    }
-    if (els.stackGoTableBtn) {
-      els.stackGoTableBtn.addEventListener('click', () => {
-        if (state.drawn.length === 0) return;
+      try {
+        localStorage.setItem('tarot108_order_badge', state.showOrderBadge ? '1' : '0');
+      } catch (_) {}
+      if (state.view === 'table') {
         renderTableView();
-        switchView('table');
-      });
-    }
-    if (els.stackDeckBtn) {
-      els.stackDeckBtn.addEventListener('click', handleStackDrawTop);
-    }
-    if (els.stackDrawTopBtn) {
-      els.stackDrawTopBtn.addEventListener('click', handleStackDrawTop);
-    }
-    if (els.stackShuffleBtn) {
-      els.stackShuffleBtn.addEventListener('click', handleStackShuffle);
-    }
+      }
+    });
 
     els.shuffleBtn.addEventListener('click', () => triggerShuffleDeck(true));
     els.startBtn.addEventListener('click', startSession);
 
-    // Pick View actions
-    els.pickBackBtn.addEventListener('click', () => switchView('setup'));
-    els.pickQuickBtn.addEventListener('click', () => {
-      const mode = getSelectedMode();
-      const target = Math.min(mode.count, state.deck.length + state.drawn.length);
-      while (state.drawn.length < target && state.deck.length > 0) {
-        drawNextCardFromDeck();
-      }
+    // Single Stack View actions
+    els.stackBackBtn.addEventListener('click', () => {
+      triggerShuffleDeck(false);
+      switchView('setup');
+    });
+    els.stackGoTableBtn.addEventListener('click', () => {
+      if (state.drawn.length === 0) return;
       renderTableView();
       switchView('table');
     });
+    els.stackDeckBtn.addEventListener('click', handleStackDrawTop);
+    els.stackDrawTopBtn.addEventListener('click', handleStackDrawTop);
+    els.stackShuffleBtn.addEventListener('click', handleStackShuffle);
 
     // Table View actions
     els.flipAllBtn.addEventListener('click', flipAllCards);
-    els.orderTableToggle.addEventListener('click', () => {
-      state.showOrderBadge = !state.showOrderBadge;
-      els.orderToggle.checked = state.showOrderBadge;
-      els.orderTableToggle.classList.toggle('active', state.showOrderBadge);
-      renderTableView();
-    });
-
     els.restartBtn.addEventListener('click', () => {
       triggerShuffleDeck(false);
       switchView('setup');
@@ -680,7 +536,6 @@
       renderLightboxCard();
     });
 
-    // ปัดซ้าย-ขวาใน Lightbox บนมือถือ
     let touchStartX = 0;
     els.lightboxStage.addEventListener(
       'touchstart',
@@ -703,6 +558,10 @@
     );
 
     document.addEventListener('keydown', (e) => {
+      if (!els.settingsModal.hidden && e.key === 'Escape') {
+        closeSettings();
+        return;
+      }
       if (els.lightbox.hidden) return;
       if (e.key === 'Escape') closeLightbox();
       if (e.key === 'ArrowLeft') els.lightboxPrev.click();
@@ -716,29 +575,22 @@
     els.appTitle = document.getElementById('appTitle');
     els.appSubtitle = document.getElementById('appSubtitle');
     els.themeBtn = document.getElementById('themeBtn');
+    els.settingsBtn = document.getElementById('settingsBtn');
+    els.settingsModal = document.getElementById('settingsModal');
+    els.settingsCloseBtn = document.getElementById('settingsCloseBtn');
+
     els.setupView = document.getElementById('setupView');
-    els.pickView = document.getElementById('pickView');
     els.stackView = document.getElementById('stackView');
     els.tableView = document.getElementById('tableView');
 
     els.setupDeckVisual = document.getElementById('setupDeckVisual');
     els.setupBackCanvas = document.getElementById('setupBackCanvas');
+    els.deckReadyStatus = document.getElementById('deckReadyStatus');
     els.modeGrid = document.getElementById('modeGrid');
-    els.readyOnlyToggle = document.getElementById('readyOnlyToggle');
-    els.readyOnlyLabel = document.getElementById('readyOnlyLabel');
     els.reversedToggle = document.getElementById('reversedToggle');
     els.orderToggle = document.getElementById('orderToggle');
-    els.styleStackBtn = document.getElementById('styleStackBtn');
-    els.stylePickBtn = document.getElementById('stylePickBtn');
-    els.styleQuickBtn = document.getElementById('styleQuickBtn');
     els.shuffleBtn = document.getElementById('shuffleBtn');
     els.startBtn = document.getElementById('startBtn');
-
-    els.pickBackBtn = document.getElementById('pickBackBtn');
-    els.pickQuickBtn = document.getElementById('pickQuickBtn');
-    els.pickProgress = document.getElementById('pickProgress');
-    els.pickHint = document.getElementById('pickHint');
-    els.cardRibbon = document.getElementById('cardRibbon');
 
     els.stackBackBtn = document.getElementById('stackBackBtn');
     els.stackGoTableBtn = document.getElementById('stackGoTableBtn');
@@ -752,7 +604,6 @@
 
     els.tableTitle = document.getElementById('tableTitle');
     els.flipAllBtn = document.getElementById('flipAllBtn');
-    els.orderTableToggle = document.getElementById('orderTableToggle');
     els.restartBtn = document.getElementById('restartBtn');
     els.tableGrid = document.getElementById('tableGrid');
 
@@ -779,36 +630,26 @@
     let savedTheme = 'dark';
     try {
       savedTheme = localStorage.getItem('tarot108_theme') || 'dark';
+      const rev = localStorage.getItem('tarot108_reversed');
+      if (rev === '1' || rev === '0') state.allowReversed = rev === '1';
+      const ord = localStorage.getItem('tarot108_order_badge');
+      if (ord === '1' || ord === '0') state.showOrderBadge = ord === '1';
     } catch (_) {}
+
     setTheme(savedTheme);
 
-    let savedDrawStyle = state.drawStyle;
-    try {
-      const storedStyle = localStorage.getItem('tarot108_draw_style');
-      if (storedStyle === 'stack' || storedStyle === 'pick' || storedStyle === 'quick') {
-        savedDrawStyle = storedStyle;
-      }
-    } catch (_) {}
-    setDrawStyle(savedDrawStyle);
-    els.orderTableToggle.classList.toggle('active', state.showOrderBadge);
-
-    // โหลดแผนที่ชื่อไฟล์ไพ่และภาพหลังไพ่ทั้ง 2 โหมดล่วงหน้า
+    // โหลดแผนที่ชื่อไฟล์ไพ่และหลังไพ่ทั้ง 2 โหมดล่วงหน้า
     loadCardIndex(config);
     getAvailableCardIds(config).then((ids) => {
       state.availableCardIds = ids;
-      if (els.readyOnlyLabel) {
-        els.readyOnlyLabel.textContent =
-          ids.length > 0
-            ? `สุ่มเฉพาะใบที่มีภาพแล้ว (พบ ${ids.length} ใบ)`
-            : 'สุ่มเฉพาะใบที่มีภาพแล้ว';
+      if (els.deckReadyStatus && ids.length > 0) {
+        els.deckReadyStatus.textContent = `ไพ่พร้อมใช้งาน ${ids.length} ใบ`;
       }
-      // ถ้าเพิ่งอัปภาพบางส่วน (1..107 ใบ) ให้เปิดโหมดสุ่มเฉพาะใบที่มีภาพให้อัตโนมัติเพื่อให้ทดสอบเห็นภาพจริงทันที
-      if (ids.length > 0 && ids.length < (Number(config.TOTAL_CARDS) || 108)) {
-        state.readyOnly = true;
-        if (els.readyOnlyToggle) els.readyOnlyToggle.checked = true;
+      if (ids.length > 0) {
         triggerShuffleDeck(false);
       }
     });
+
     preloadBackImages(config);
     getBackImage(config, state.theme).then(() => {
       renderCardBack(els.setupBackCanvas, config, 360, 540, state.theme);

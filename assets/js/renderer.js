@@ -126,28 +126,34 @@
     return null;
   }
 
+  const ASSET_VER = 'v5';
+
+  function withAssetVer(url) {
+    if (!url) return url;
+    return url.includes('?') ? `${url}&${ASSET_VER}` : `${url}?${ASSET_VER}`;
+  }
+
   function getBackImageUrl(config, theme) {
-    if (theme === 'light' && config.BACK_IMAGE_LIGHT) {
-      return config.BACK_IMAGE_LIGHT;
+    if (theme === 'light') {
+      return withAssetVer(config.BACK_IMAGE_LIGHT || './assets/cards/back-light.webp');
     }
-    return config.BACK_IMAGE;
+    return withAssetVer(config.BACK_IMAGE || './assets/cards/back.webp');
   }
 
   async function getBackImage(config, theme = 'dark') {
     const primaryUrl = getBackImageUrl(config, theme);
     const img = await loadImage(primaryUrl);
     if (img) return img;
-    if (primaryUrl !== config.BACK_IMAGE) {
-      return loadImage(config.BACK_IMAGE);
+    const fallbackUrl = withAssetVer(config.BACK_IMAGE || './assets/cards/back.webp');
+    if (primaryUrl !== fallbackUrl) {
+      return loadImage(fallbackUrl);
     }
     return null;
   }
 
   function preloadBackImages(config) {
-    loadImage(config.BACK_IMAGE);
-    if (config.BACK_IMAGE_LIGHT) {
-      loadImage(config.BACK_IMAGE_LIGHT);
-    }
+    loadImage(withAssetVer(config.BACK_IMAGE || './assets/cards/back.webp'));
+    loadImage(withAssetVer(config.BACK_IMAGE_LIGHT || './assets/cards/back-light.webp'));
   }
 
   function drawCover(ctx, img, w, h) {
