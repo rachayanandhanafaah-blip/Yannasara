@@ -67,22 +67,11 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: max(12px, calc(12px + var(--safe-top))) calc(16px + var(--safe-right)) 12px calc(16px + var(--safe-left));
+  padding: calc(10px + var(--safe-top)) calc(16px + var(--safe-right)) 10px calc(16px + var(--safe-left));
   background: color-mix(in srgb, var(--bg) 88%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
-}
-
-/* กันแถบ Dynamic Island / Status Bar บน iPhone รุ่นใหม่ในโหมด Add to Home Screen (PWA) */
-@media (display-mode: standalone) {
-  .app-header {
-    padding-top: max(58px, calc(14px + var(--safe-top)));
-  }
-
-  .lightbox {
-    padding-top: max(58px, calc(14px + var(--safe-top)));
-  }
 }
 
 .brand-wrap {
