@@ -99,11 +99,13 @@
 
   function setTheme(theme) {
     state.theme = theme;
+    const bgColor = theme === 'dark' ? '#081326' : '#f6f0e3';
     document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.style.backgroundColor = bgColor;
     els.themeBtn.textContent = theme === 'dark' ? 'โหมดสว่าง' : 'โหมดมืด';
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', theme === 'dark' ? '#081326' : '#f6f0e3');
+      metaTheme.setAttribute('content', bgColor);
     }
     rerenderVisibleCardBacks();
     try {
@@ -497,7 +499,9 @@
     backFace.className = 'card-face card-back';
     const backCanvas = document.createElement('canvas');
     backCanvas.className = 'card-canvas';
-    renderCardBack(backCanvas, config, 320, 480, state.theme);
+    if (!card.revealed) {
+      renderCardBack(backCanvas, config, 240, 360, state.theme);
+    }
     const backShield = document.createElement('div');
     backShield.className = 'card-shield';
     backFace.appendChild(backCanvas);
@@ -508,7 +512,7 @@
     const frontCanvas = document.createElement('canvas');
     frontCanvas.className = 'card-canvas';
     if (card.revealed) {
-      renderCardFront(frontCanvas, card, config, 480, 720);
+      renderCardFront(frontCanvas, card, config, 360, 540);
     }
     const frontShield = document.createElement('div');
     frontShield.className = 'card-shield';
@@ -539,7 +543,7 @@
     slot.addEventListener('click', () => {
       if (!card.revealed) {
         card.revealed = true;
-        renderCardFront(frontCanvas, card, config, 480, 720);
+        renderCardFront(frontCanvas, card, config, 360, 540);
         slot.classList.add('is-flipped');
 
         if (card.reversed && !meta.querySelector('.reversed-badge')) {
@@ -571,10 +575,10 @@
         const slot = els.tableGrid.querySelector(`.card-slot[data-index="${idx}"]`);
         if (slot) {
           const frontCanvas = slot.querySelector('.card-front .card-canvas');
-          if (frontCanvas) {
-            renderCardFront(frontCanvas, card, config, 480, 720);
-          }
           setTimeout(() => {
+            if (frontCanvas) {
+              renderCardFront(frontCanvas, card, config, 360, 540);
+            }
             slot.classList.add('is-flipped');
             if (card.reversed) {
               const meta = slot.querySelector('.card-meta');
@@ -585,7 +589,7 @@
                 meta.appendChild(revTag);
               }
             }
-          }, idx * 70);
+          }, idx * 85);
         }
       }
     });
@@ -697,7 +701,7 @@
   }
 
   function lockAppViewportZoom() {
-    // บล็อกการถ่างนิ้วซูมทั้งหน้าเว็บของ iOS Safari (คงขนาด UI แอพให้ล็อกไว้เสมอ)
+    // บล็อกการถ่างนิ้วซูมทั้งหน้าเว็บของ iOS Safari (ไม่ใช้ touchmove แบบ non-passive บน document เพื่อให้ Chrome Android เลื่อนลื่น 60fps)
     ['gesturestart', 'gesturechange', 'gestureend'].forEach((evt) => {
       document.addEventListener(
         evt,
@@ -707,17 +711,6 @@
         { passive: false }
       );
     });
-
-    // บล็อกการถ่าง 2 นิ้วนอก Lightbox เพื่อไม่ให้หน้าเว็บถูกซูมล้นขอบ
-    document.addEventListener(
-      'touchmove',
-      (e) => {
-        if (e.touches.length > 1 && !e.target.closest('#lightboxStage')) {
-          e.preventDefault();
-        }
-      },
-      { passive: false }
-    );
   }
 
   function bindEvents() {

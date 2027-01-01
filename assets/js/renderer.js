@@ -36,7 +36,13 @@
       const segs = (window.location.pathname || '').split('/').filter(Boolean);
       const repo = segs[0] || `${owner}.github.io`;
       const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/assets/cards`;
-      const res = await fetch(apiUrl, { cache: 'no-store' });
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 3000) : null;
+      const res = await fetch(apiUrl, {
+        cache: 'no-store',
+        signal: controller ? controller.signal : undefined,
+      });
+      if (timer) clearTimeout(timer);
       if (!res.ok) return {};
       const items = await res.json();
       if (!Array.isArray(items)) return {};
@@ -65,11 +71,13 @@
 
   /**
    * โหลดแผนที่ชื่อไฟล์จาก assets/cards/cards-index.json
-   * และรวมกับ GitHub API อัตโนมัติหากไฟล์ index ขาดหรือยังไม่อัปเดต
+   * และหากยังไม่ครบ 108 ใบ จะเช็กไฟล์ล่าสุดจาก GitHub API มารวมให้ด้วยอัตโนมัติ
+   * (ทำให้รู้จักภาพที่อัปโหลดเพิ่มทันที แม้ GitHub Actions จะไม่ได้รัน)
    */
   function loadCardIndex(config) {
     if (!cardIndexPromise) {
       const dir = (config.CARDS_DIR || './assets/cards').replace(/\/+$/, '');
+      const total = Number(config.TOTAL_CARDS) || 108;
       const indexUrl = `${dir}/cards-index.json?t=${Date.now()}`;
       cardIndexPromise = (async () => {
         let localMap = {};
@@ -81,10 +89,12 @@
           }
         } catch (_) {}
 
-        if (Object.keys(localMap).length > 0) {
+        if (Object.keys(localMap).length >= total) {
           return localMap;
         }
-        return fetchGithubCardsIndex();
+
+        const remoteMap = await fetchGithubCardsIndex();
+        return { ...localMap, ...remoteMap };
       })();
     }
     return cardIndexPromise;

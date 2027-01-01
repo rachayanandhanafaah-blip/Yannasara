@@ -72,9 +72,7 @@ button {
   justify-content: space-between;
   gap: 12px;
   padding: calc(10px + var(--safe-top)) calc(16px + var(--safe-right)) 10px calc(16px + var(--safe-left));
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--bg);
   border-bottom: 1px solid var(--border);
 }
 
@@ -494,10 +492,8 @@ button {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 10px calc(14px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(14px + var(--safe-left));
-  background: color-mix(in srgb, var(--bg) 94%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  padding: 8px calc(14px + var(--safe-right)) max(10px, calc(var(--safe-bottom) - 14px)) calc(14px + var(--safe-left));
+  background: var(--bg);
   border-top: 1px solid var(--border);
 }
 
@@ -1116,14 +1112,12 @@ button {
   background-image: var(--card-back-url);
   background-size: cover;
   background-position: center;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
   touch-action: manipulation;
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
   -webkit-user-drag: none;
-  transition: transform 0.16s ease, box-shadow 0.2s ease, opacity 0.32s ease;
-  will-change: transform, opacity;
+  transition: transform 0.16s ease, opacity 0.28s ease;
 }
 
 .grid-card:active {
@@ -1134,9 +1128,9 @@ button {
 .grid-card.is-picking {
   pointer-events: none;
   z-index: 3;
-  transform: scale(1.16);
+  transform: scale(1.14);
   border-color: #ffe8a3;
-  box-shadow: 0 0 16px 4px rgba(242, 212, 143, 0.92), 0 0 28px 6px rgba(223, 184, 102, 0.55);
+  box-shadow: 0 0 14px 3px rgba(242, 212, 143, 0.9);
 }
 
 .grid-card.is-picked {
@@ -1145,17 +1139,16 @@ button {
   visibility: hidden;
 }
 
-/* Animation สับไพ่ 108 ใบแบบ GPU Wave ลื่น 60fps บน Safari */
-.spread-deck-grid.shuffling .grid-card:not(.is-picked):not(.is-picking) {
-  animation: gridShuffleWave 0.44s cubic-bezier(0.22, 1, 0.36, 1);
-  animation-delay: calc(var(--shuf-delay, 0) * 1ms);
+/* Animation สับไพ่แบบเบามาก (ขยับทั้งกริดเป็น Layer เดียว ไม่กิน GPU บน Android ระดับกลาง) */
+.spread-deck-grid.shuffling {
+  animation: gridDeckShuffle 0.38s ease-in-out;
 }
 
-@keyframes gridShuffleWave {
-  0% { transform: scale(1) rotate(0deg); }
-  35% { transform: scale(0.84) translateY(-4px) rotate(var(--shuf-rot, 6deg)); }
-  70% { transform: scale(0.92) translateY(3px) rotate(calc(var(--shuf-rot, 6deg) * -0.7)); }
-  100% { transform: scale(1) rotate(0deg); }
+@keyframes gridDeckShuffle {
+  0% { transform: scale(1); opacity: 1; }
+  35% { transform: scale(0.96); opacity: 0.78; }
+  70% { transform: scale(1.01); opacity: 0.92; }
+  100% { transform: scale(1); opacity: 1; }
 }
 
 
