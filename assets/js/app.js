@@ -39,7 +39,9 @@
     drawn: [],
     freeCurrentIdx: -1, // ดัชนีของใบที่กำลังแสดงในโหมดจับไปเรื่อย (-1 = ยังไม่จับใบแรก ไพ่คว่ำอยู่)
     lightboxIndex: -1,
-    lightboxZoomed: false,
+    zoomScale: 1,
+    panX: 0,
+    panY: 0,
   };
 
   const els = {};
@@ -472,20 +474,67 @@
     document.body.style.overflow = '';
   }
 
-  /* ===================== LIGHTBOX (ขยายดูภาพเต็มจอ) ===================== */
+  /* ===================== LIGHTBOX (ขยายดูภาพเต็มจอ + ซูม 2 นิ้วเฉพาะภาพ) ===================== */
+  const MIN_ZOOM = 1;
+  const MAX_ZOOM = 3.5;
+
+  function clampPan(scale, x, y) {
+    if (scale <= 1.01) return { x: 0, y: 0 };
+    const rect = els.lightboxCanvasWrap.getBoundingClientRect();
+    const baseW = rect.width / Math.max(state.zoomScale, 1);
+    const baseH = rect.height / Math.max(state.zoomScale, 1);
+    const maxX = Math.max(0, (baseW * (scale - 1)) / 2 + 24);
+    const maxY = Math.max(0, (baseH * (scale - 1)) / 2 + 24);
+    return {
+      x: Math.max(-maxX, Math.min(maxX, x)),
+      y: Math.max(-maxY, Math.min(maxY, y)),
+    };
+  }
+
+  function applyLightboxTransform(animate = false) {
+    const clamped = clampPan(state.zoomScale, state.panX, state.panY);
+    state.panX = clamped.x;
+    state.panY = clamped.y;
+
+    els.lightboxCanvasWrap.style.transition = animate ? 'transform 0.2s ease-out' : 'none';
+    els.lightboxCanvasWrap.style.transform = `translate3d(${state.panX}px, ${state.panY}px, 0) scale(${state.zoomScale})`;
+    const isZoomed = state.zoomScale > 1.05;
+    els.lightboxCanvasWrap.classList.toggle('is-zoomed', isZoomed);
+    els.lightboxZoomBtn.textContent = isZoomed
+      ? `ย่อขนาดปกติ (${state.zoomScale.toFixed(1)}x)`
+      : 'ขยายดูรายละเอียด';
+  }
+
+  function resetLightboxZoom(animate = false) {
+    state.zoomScale = 1;
+    state.panX = 0;
+    state.panY = 0;
+    applyLightboxTransform(animate);
+  }
+
+  function toggleLightboxZoom() {
+    if (state.zoomScale > 1.05) {
+      resetLightboxZoom(true);
+    } else {
+      state.zoomScale = 2.2;
+      state.panX = 0;
+      state.panY = 0;
+      applyLightboxTransform(true);
+    }
+  }
+
   function openLightbox(index) {
     state.lightboxIndex = index;
-    state.lightboxZoomed = false;
     els.lightbox.hidden = false;
     document.body.style.overflow = 'hidden';
+    resetLightboxZoom(false);
     renderLightboxCard();
   }
 
   function closeLightbox() {
     els.lightbox.hidden = true;
     state.lightboxIndex = -1;
-    state.lightboxZoomed = false;
-    els.lightboxCanvasWrap.classList.remove('zoomed');
+    resetLightboxZoom(false);
     document.body.style.overflow = '';
   }
 
@@ -506,14 +555,36 @@
 
     const revText = card.reversed ? ' • กลับหัว' : '';
     els.lightboxTitle.textContent = `ลำดับที่ #${card.drawnOrder}${revText}`;
-    els.lightboxCanvasWrap.classList.toggle('zoomed', state.lightboxZoomed);
-    els.lightboxZoomBtn.textContent = state.lightboxZoomed ? 'ย่อขนาดปกติ' : 'ขยายดูรายละเอียด';
 
     const revealedCount = state.drawn.filter((c) => c.revealed).length;
     els.lightboxPrev.hidden = revealedCount <= 1;
     els.lightboxNext.hidden = revealedCount <= 1;
 
     renderCardFront(els.lightboxCanvas, card, config, 800, 1200);
+  }
+
+  function lockAppViewportZoom() {
+    // บล็อกการถ่างนิ้วซูมทั้งหน้าเว็บของ iOS Safari (คงขนาด UI แอพให้ล็อกไว้เสมอ)
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach((evt) => {
+      document.addEventListener(
+        evt,
+        (e) => {
+          e.preventDefault();
+        },
+        { passive: false }
+      );
+    });
+
+    // บล็อกการถ่าง 2 นิ้วนอก Lightbox เพื่อไม่ให้หน้าเว็บถูกซูมล้นขอบ
+    document.addEventListener(
+      'touchmove',
+      (e) => {
+        if (e.touches.length > 1 && !e.target.closest('#lightboxStage')) {
+          e.preventDefault();
+        }
+      },
+      { passive: false }
+    );
   }
 
   function bindEvents() {
@@ -602,47 +673,130 @@
       switchView('setup');
     });
 
-    // Lightbox events
+    // Lightbox events (ซูม 2 นิ้วเฉพาะภาพ + ลากเลื่อนดูรายละเอียด + ปัดเปลี่ยนใบ)
     els.lightboxClose.addEventListener('click', closeLightbox);
     els.lightbox.addEventListener('click', (e) => {
       if (e.target === els.lightbox) closeLightbox();
     });
     els.lightboxPrev.addEventListener('click', () => {
       state.lightboxIndex = findNextRevealedIndex(state.lightboxIndex, -1);
-      state.lightboxZoomed = false;
+      resetLightboxZoom(false);
       renderLightboxCard();
     });
     els.lightboxNext.addEventListener('click', () => {
       state.lightboxIndex = findNextRevealedIndex(state.lightboxIndex, 1);
-      state.lightboxZoomed = false;
+      resetLightboxZoom(false);
       renderLightboxCard();
     });
-    els.lightboxZoomBtn.addEventListener('click', () => {
-      state.lightboxZoomed = !state.lightboxZoomed;
-      renderLightboxCard();
-    });
-    els.lightboxCanvasWrap.addEventListener('click', () => {
-      state.lightboxZoomed = !state.lightboxZoomed;
-      renderLightboxCard();
+    els.lightboxZoomBtn.addEventListener('click', toggleLightboxZoom);
+
+    // ดับเบิลคลิกบนคอมพิวเตอร์เพื่อซูมเข้า/ออก
+    els.lightboxCanvasWrap.addEventListener('dblclick', (e) => {
+      e.preventDefault();
+      toggleLightboxZoom();
     });
 
-    let touchStartX = 0;
+    // จัดการ Touch: 2 นิ้วถ่างซูม (Pinch), 1 นิ้วลากตอนซูม (Pan), 1 นิ้วปัดซ้าย-ขวาเปลี่ยนใบตอนไม่ซูม, แตะ 2 ครั้งซูม
+    let pinchStartDist = 0;
+    let pinchStartScale = 1;
+    let pinchStartMid = { x: 0, y: 0 };
+    let pinchStartPan = { x: 0, y: 0 };
+    let dragStart = null;
+    let dragStartPan = { x: 0, y: 0 };
+    let swipeStartX = 0;
+    let isPinching = false;
+    let lastTapTime = 0;
+
+    function getTouchDist(t1, t2) {
+      return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+    }
+
+    function getTouchMid(t1, t2) {
+      return { x: (t1.clientX + t2.clientX) / 2, y: (t1.clientY + t2.clientY) / 2 };
+    }
+
     els.lightboxStage.addEventListener(
       'touchstart',
       (e) => {
-        if (e.touches.length === 1) touchStartX = e.touches[0].clientX;
+        if (e.target.closest('.lightbox-nav')) return;
+        if (e.touches.length === 2) {
+          isPinching = true;
+          dragStart = null;
+          pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
+          pinchStartScale = state.zoomScale;
+          pinchStartMid = getTouchMid(e.touches[0], e.touches[1]);
+          pinchStartPan = { x: state.panX, y: state.panY };
+          e.preventDefault();
+        } else if (e.touches.length === 1) {
+          isPinching = false;
+          const now = Date.now();
+          if (now - lastTapTime < 280) {
+            lastTapTime = 0;
+            toggleLightboxZoom();
+            e.preventDefault();
+            return;
+          }
+          lastTapTime = now;
+          swipeStartX = e.touches[0].clientX;
+          if (state.zoomScale > 1.05) {
+            dragStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            dragStartPan = { x: state.panX, y: state.panY };
+          } else {
+            dragStart = null;
+          }
+        }
       },
-      { passive: true }
+      { passive: false }
     );
+
+    els.lightboxStage.addEventListener(
+      'touchmove',
+      (e) => {
+        if (e.touches.length === 2 && isPinching && pinchStartDist > 0) {
+          e.preventDefault();
+          const dist = getTouchDist(e.touches[0], e.touches[1]);
+          const mid = getTouchMid(e.touches[0], e.touches[1]);
+          const nextScale = Math.max(
+            MIN_ZOOM,
+            Math.min(MAX_ZOOM, pinchStartScale * (dist / pinchStartDist))
+          );
+          state.zoomScale = nextScale;
+          state.panX = pinchStartPan.x + (mid.x - pinchStartMid.x);
+          state.panY = pinchStartPan.y + (mid.y - pinchStartMid.y);
+          applyLightboxTransform(false);
+        } else if (e.touches.length === 1 && dragStart && state.zoomScale > 1.05) {
+          e.preventDefault();
+          state.panX = dragStartPan.x + (e.touches[0].clientX - dragStart.x);
+          state.panY = dragStartPan.y + (e.touches[0].clientY - dragStart.y);
+          applyLightboxTransform(false);
+        }
+      },
+      { passive: false }
+    );
+
     els.lightboxStage.addEventListener(
       'touchend',
       (e) => {
-        if (state.lightboxZoomed || e.changedTouches.length !== 1) return;
-        const dx = e.changedTouches[0].clientX - touchStartX;
-        if (Math.abs(dx) > 48) {
-          state.lightboxIndex = findNextRevealedIndex(state.lightboxIndex, dx < 0 ? 1 : -1);
-          renderLightboxCard();
+        if (isPinching) {
+          if (e.touches.length < 2) {
+            isPinching = false;
+            if (state.zoomScale < 1.08) {
+              resetLightboxZoom(true);
+            } else {
+              applyLightboxTransform(true);
+            }
+          }
+          return;
         }
+        if (state.zoomScale <= 1.05 && e.changedTouches.length === 1) {
+          const dx = e.changedTouches[0].clientX - swipeStartX;
+          if (Math.abs(dx) > 52) {
+            state.lightboxIndex = findNextRevealedIndex(state.lightboxIndex, dx < 0 ? 1 : -1);
+            resetLightboxZoom(false);
+            renderLightboxCard();
+          }
+        }
+        dragStart = null;
       },
       { passive: true }
     );
@@ -661,6 +815,7 @@
 
   function init() {
     initProtection();
+    lockAppViewportZoom();
 
     els.appTitle = document.getElementById('appTitle');
     els.appSubtitle = document.getElementById('appSubtitle');

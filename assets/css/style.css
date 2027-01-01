@@ -46,6 +46,8 @@ body {
   font-family: 'Sarabun', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   line-height: 1.5;
   overscroll-behavior-y: contain;
+  touch-action: pan-y;
+  overflow-x: hidden;
 }
 
 button {
@@ -826,8 +828,8 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: auto;
-  -webkit-overflow-scrolling: touch;
+  overflow: hidden;
+  touch-action: none;
 }
 
 .lightbox-canvas-wrap {
@@ -839,15 +841,17 @@ button {
   overflow: hidden;
   border: 1px solid rgba(242, 212, 143, 0.55);
   box-shadow: 0 20px 44px rgba(0, 0, 0, 0.65);
-  transition: transform 0.2s ease;
+  transform-origin: center center;
+  will-change: transform;
   cursor: zoom-in;
 }
 
-.lightbox-canvas-wrap.zoomed {
-  height: auto;
-  width: min(140vw, 760px);
-  max-width: none;
-  cursor: zoom-out;
+.lightbox-canvas-wrap.is-zoomed {
+  cursor: grab;
+}
+
+.lightbox-canvas-wrap.is-zoomed:active {
+  cursor: grabbing;
 }
 
 .lightbox-nav {
