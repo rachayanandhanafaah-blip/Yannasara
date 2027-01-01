@@ -21,7 +21,7 @@
     href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@600;700&family=Sarabun:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./assets/css/style.css?v=12" />
+  <link rel="stylesheet" href="./assets/css/style.css?v=13" />
 </head>
 <body>
   <header class="app-header">
@@ -170,8 +170,8 @@
         <div class="settings-group">
           <p class="section-label">รูปแบบการจับไพ่</p>
           <div class="segmented">
-            <button id="styleGridBtn" type="button" class="seg-btn active">กางทั้งสำรับ (9×12)</button>
-            <button id="styleStackBtn" type="button" class="seg-btn">กองเดียว (ใบบนสุด)</button>
+            <button id="styleStackBtn" type="button" class="seg-btn active">กองเดียว (ใบบนสุด)</button>
+            <button id="styleGridBtn" type="button" class="seg-btn">กางทั้งสำรับ (9×12)</button>
           </div>
         </div>
 
@@ -207,6 +207,11 @@
           <label class="toggle-item">
             <span>แสดงเลขลำดับใต้ไพ่ (#1, #2...)</span>
             <input id="orderToggle" type="checkbox" checked />
+          </label>
+
+          <label class="toggle-item">
+            <span>โหมดประหยัดเครื่อง (ลดแอนิเมชัน)</span>
+            <input id="liteModeToggle" type="checkbox" />
           </label>
         </div>
 
@@ -248,7 +253,7 @@
   <script src="./assets/js/shuffle.js?v=10"></script>
   <script src="./assets/js/protection.js?v=10"></script>
   <script src="./assets/js/renderer.js?v=12"></script>
-  <script src="./assets/js/app.js?v=12"></script>
-  <script src="./assets/js/updater.js?v=10"></script>
+  <script src="./assets/js/app.js?v=14"></script>
+  <script src="./assets/js/updater.js?v=13"></script>
 </body>
 </html>

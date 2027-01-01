@@ -29,13 +29,14 @@
 
   const state = {
     view: 'setup', // 'setup' | 'grid' | 'stack' | 'free' | 'table'
-    drawStyle: 'grid', // 'grid' = กางทั้งสำรับ 9x12 (ค่ามาตรฐาน), 'stack' = กองเดียวจับใบบนสุด
+    drawStyle: 'stack', // 'stack' = กองเดียวจับใบบนสุด (ค่ามาตรฐาน), 'grid' = กางทั้งสำรับ 9x12
     favModes: ['1', '3', '5'], // โหมดที่ใช้บ่อยบนหน้าแรก (สูงสุด 3 โหมด)
     customCount: 9, // โหมดกำหนดจำนวนเอง (1-108 ใบ)
     modeId: '3',
     availableCardIds: [],
     allowReversed: Boolean(config.DEFAULT_ALLOW_REVERSED),
     showOrderBadge: Boolean(config.DEFAULT_SHOW_ORDER_BADGE),
+    liteMode: false,
     theme: 'dark',
     deck: [],
     gridSlots: [], // [{ card, picked }] สำหรับผัง 9x12
@@ -147,7 +148,7 @@
   }
 
   function setDrawStyle(style) {
-    state.drawStyle = style === 'stack' ? 'stack' : 'grid';
+    state.drawStyle = style === 'grid' ? 'grid' : 'stack';
     if (els.styleGridBtn) els.styleGridBtn.classList.toggle('active', state.drawStyle === 'grid');
     if (els.styleStackBtn) els.styleStackBtn.classList.toggle('active', state.drawStyle === 'stack');
     updateStartButtonLabel();
@@ -158,12 +159,13 @@
 
   function switchView(nextView) {
     state.view = nextView;
+    document.body.style.overflow = '';
     els.setupView.hidden = nextView !== 'setup';
     els.gridPickView.hidden = nextView !== 'grid';
     els.stackView.hidden = nextView !== 'stack';
     els.freeView.hidden = nextView !== 'free';
     els.tableView.hidden = nextView !== 'table';
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    window.scrollTo(0, 0);
   }
 
   function getEffectiveConfig() {
@@ -806,6 +808,17 @@
       }
     });
 
+    if (els.liteModeToggle) {
+      els.liteModeToggle.checked = state.liteMode;
+      els.liteModeToggle.addEventListener('change', (e) => {
+        state.liteMode = e.target.checked;
+        document.documentElement.setAttribute('data-lite', state.liteMode ? 'true' : 'false');
+        try {
+          localStorage.setItem('tarot108_lite_mode', state.liteMode ? '1' : '0');
+        } catch (_) {}
+      });
+    }
+
     els.shuffleBtn.addEventListener('click', () => triggerShuffleDeck(true));
     els.startBtn.addEventListener('click', startSession);
 
@@ -1033,6 +1046,7 @@
     els.modeGrid = document.getElementById('modeGrid');
     els.reversedToggle = document.getElementById('reversedToggle');
     els.orderToggle = document.getElementById('orderToggle');
+    els.liteModeToggle = document.getElementById('liteModeToggle');
     els.shuffleBtn = document.getElementById('shuffleBtn');
     els.startBtn = document.getElementById('startBtn');
 
@@ -1087,6 +1101,10 @@
       if (rev === '1' || rev === '0') state.allowReversed = rev === '1';
       const ord = localStorage.getItem('tarot108_order_badge');
       if (ord === '1' || ord === '0') state.showOrderBadge = ord === '1';
+
+      const lite = localStorage.getItem('tarot108_lite_mode');
+      if (lite === '1' || lite === '0') state.liteMode = lite === '1';
+      document.documentElement.setAttribute('data-lite', state.liteMode ? 'true' : 'false');
 
       const style = localStorage.getItem('tarot108_draw_style');
       if (style === 'grid' || style === 'stack') state.drawStyle = style;
