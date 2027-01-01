@@ -1174,23 +1174,67 @@ button {
   padding-bottom: calc(64px + var(--safe-bottom));
 }
 
-/* ฝั่ง Android: เผื่อระยะพ้นแถบเมนู 3 ปุ่มด้านล่างของระบบ ไม่ให้บังปุ่มเริ่มจับไพ่และแถบปุ่มล่าง */
+/* ฝั่ง Android: เผื่อระยะพ้นแถบเมนู 3 ปุ่มด้านล่างของระบบ และกระชับหน้าแรกให้เห็นปุ่ม "เริ่มจับไพ่" ครบใน 1 จอ (รวมถึงตอนเปิดใน Messenger / LINE) */
 [data-os='android'] .app-main {
+  padding-top: 10px;
   padding-bottom: calc(96px + var(--safe-bottom));
 }
 
+[data-os='android'] .setup-layout {
+  gap: 10px;
+}
+
+[data-os='android'] .deck-preview-col {
+  gap: 6px;
+}
+
+[data-os='android'] .deck-stack {
+  width: min(126px, 32vw);
+}
+
 [data-os='android'] .setup-panel {
+  padding: 12px 14px;
+  gap: 10px;
   margin-bottom: 48px;
 }
 
+[data-os='android'] .mode-btn {
+  padding: 9px 8px;
+  font-size: 0.9rem;
+}
+
+[data-os='android'] .btn-primary {
+  padding: 11px 14px;
+}
+
 [data-os='android'] .bottom-dock {
-  padding-top: 10px;
-  padding-bottom: max(28px, calc(16px + var(--safe-bottom)));
+  padding-top: 8px;
+  padding-bottom: max(20px, calc(12px + var(--safe-bottom)));
 }
 
 [data-os='android'] .grid-pick-view,
 [data-os='android'] .full-stage-view {
-  padding-bottom: calc(108px + var(--safe-bottom));
+  padding-bottom: calc(96px + var(--safe-bottom));
+}
+
+/* รองรับหน้าจอที่มีความสูงจำกัด (เช่น เปิดผ่านเบราว์เซอร์ใน Messenger / LINE) */
+@media (max-height: 760px) {
+  .setup-layout {
+    gap: 10px;
+  }
+
+  .deck-stack {
+    width: min(124px, 32vw);
+  }
+
+  .setup-panel {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+
+  .mode-btn {
+    padding: 8px 8px;
+  }
 }
 
 
