@@ -261,14 +261,19 @@ button {
   gap: 8px;
 }
 
+.segmented.segmented-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .seg-btn {
-  padding: 9px 10px;
+  padding: 9px 6px;
   border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--bg-elevated);
   color: var(--text-muted);
-  font-size: 0.88rem;
+  font-size: 0.82rem;
   font-weight: 600;
+  line-height: 1.25;
 }
 
 .seg-btn.active {
@@ -391,6 +396,50 @@ button {
   transform: translateY(-22px) scale(0.92);
   opacity: 0.2;
   pointer-events: none;
+}
+
+/* ==================== SINGLE STACK VIEW (กองเดียว จับใบบนสุด) ==================== */
+.stack-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0 24px;
+}
+
+.stack-deck-btn {
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  width: min(220px, 56vw);
+  transition: transform 0.16s ease;
+}
+
+.stack-deck-btn:active {
+  transform: translateY(-6px) scale(0.98);
+}
+
+.stack-deck-btn.dealing {
+  animation: dealTopCard 0.26s ease-out;
+}
+
+@keyframes dealTopCard {
+  0% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(-16px) scale(1.03); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+.stack-remaining {
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+.stack-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 10px;
+  width: 100%;
+  max-width: 340px;
 }
 
 /* ==================== TABLE VIEW (โต๊ะไพ่) ==================== */
