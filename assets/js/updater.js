@@ -5,12 +5,63 @@
  * - รองรับทั้ง Android Chrome และ iPhone Safari (รวมถึงโหมด Add to Home Screen)
  */
 (function () {
-  const STORAGE_KEY = 'tarot108_app_version';
+  const STORAGE_KEY = 'tarot108_last_updated_at';
   const CHECK_INTERVAL_MS = 5 * 60 * 1000;
 
-  let loadedVersion = null;
-  let pendingVersion = null;
-  let dismissedVersion = null;
+  let loadedStamp = null;
+  let pendingStamp = null;
+  let dismissedStamp = null;
+
+  function makeVersionStamp(data) {
+    if (!data) return '';
+    // เทียบจากวัน-เวลาปรับปรุงล่าสุดเป็นหลัก (ระดับวินาที) คู่กับเลขรุ่น
+    return String(data.updatedAt || data.version || '').trim();
+  }
+
+  function formatThaiDateTime(dateStr) {
+    if (!dateStr) return '-';
+    const hasTime = String(dateStr).includes('T');
+    const d = new Date(hasTime ? dateStr : `${dateStr}T00:00:00+07:00`);
+    if (Number.isNaN(d.getTime())) return String(dateStr);
+    try {
+      const datePart = new Intl.DateTimeFormat('th-TH', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        timeZone: 'Asia/Bangkok',
+      }).format(d);
+      if (!hasTime) return datePart;
+      const timePart = new Intl.DateTimeFormat('th-TH', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+        timeZone: 'Asia/Bangkok',
+      }).format(d);
+      return `${datePart} เวลา ${timePart} น.`;
+    } catch (_) {
+      return String(dateStr);
+    }
+  }
+
+  function updateAboutPanel(data, hasUpdate) {
+    const cfg = window.DECK_CONFIG || {};
+    const creatorEl = document.getElementById('aboutCreator');
+    const verEl = document.getElementById('aboutVersion');
+    const dateEl = document.getElementById('aboutUpdatedAt');
+    const statusEl = document.getElementById('aboutUpdateStatus');
+
+    const creator = (data && data.creator) || cfg.APP_CREATOR || 'เจ้าฟ้า (ตุนท์ วิชธุว แพรขาว)';
+    const version = (data && data.version) || cfg.APP_VERSION || '3.6';
+    const updatedAt = (data && data.updatedAt) || cfg.LAST_UPDATED || '';
+
+    if (creatorEl) creatorEl.textContent = creator;
+    if (verEl) verEl.textContent = version;
+    if (dateEl && updatedAt) dateEl.textContent = formatThaiDateTime(updatedAt);
+    if (statusEl) {
+      statusEl.textContent = hasUpdate ? 'มีอัปเดตใหม่' : 'เวอร์ชันล่าสุด';
+      statusEl.classList.toggle('has-update', Boolean(hasUpdate));
+    }
+  }
 
   async function fetchServerVersion() {
     try {
@@ -18,7 +69,7 @@
       const res = await fetch(url, { cache: 'no-store' });
       if (!res.ok) return null;
       const data = await res.json();
-      if (!data || !data.version) return null;
+      if (!data || (!data.updatedAt && !data.version)) return null;
       return data;
     } catch (_) {
       return null;
@@ -30,11 +81,12 @@
     const msgEl = document.getElementById('updateBannerMsg');
     if (!banner || !msgEl) return;
 
-    const cardsText =
-      typeof data.cards === 'number' && data.cards > 0 ? ` (ไพ่พร้อมใช้ ${data.cards} ใบ)` : '';
-    msgEl.textContent = `มีอัปเดตแอพเวอร์ชันใหม่${cardsText}`;
-    pendingVersion = data.version;
+    const verText = data.version ? `รุ่น ${data.version}` : 'เวอร์ชันใหม่';
+    const dateText = data.updatedAt ? ` • ${formatThaiDateTime(data.updatedAt)}` : '';
+    msgEl.textContent = `มีอัปเดตแอพใหม่ (${verText}${dateText})`;
+    pendingStamp = makeVersionStamp(data);
     banner.hidden = false;
+    updateAboutPanel(data, true);
   }
 
   function hideBanner() {
@@ -44,38 +96,59 @@
 
   async function checkForUpdate(isInitial) {
     const data = await fetchServerVersion();
-    if (!data) return;
+    if (!data) {
+      if (isInitial) updateAboutPanel(null, false);
+      return;
+    }
 
-    let savedVersion = null;
+    const serverStamp = makeVersionStamp(data);
+    const cfg = window.DECK_CONFIG || {};
+    const localConfigStamp = String(cfg.LAST_UPDATED || '').trim();
+
+    let savedStamp = null;
     try {
-      savedVersion = localStorage.getItem(STORAGE_KEY);
+      savedStamp = localStorage.getItem(STORAGE_KEY);
     } catch (_) {}
 
     if (isInitial) {
-      if (!savedVersion) {
-        // เปิดใช้งานครั้งแรก: บันทึกเวอร์ชันปัจจุบันไว้เป็นฐาน
-        loadedVersion = data.version;
+      // เทียบทั้งเวลาที่บันทึกไว้ในเครื่องผู้ใช้ และเวลาในไฟล์ config.js ที่เบราว์เซอร์แคชไว้
+      const clientStamp = savedStamp || localConfigStamp;
+
+      if (!clientStamp) {
+        loadedStamp = serverStamp;
         try {
-          localStorage.setItem(STORAGE_KEY, data.version);
+          localStorage.setItem(STORAGE_KEY, serverStamp);
         } catch (_) {}
+        updateAboutPanel(data, false);
         return;
       }
 
-      if (savedVersion !== data.version) {
-        // เปิดแอพขึ้นมาแล้วพบว่าเซิร์ฟเวอร์มีเวอร์ชันใหม่กว่าที่เคยบันทึกไว้
-        loadedVersion = savedVersion;
-        if (dismissedVersion !== data.version) {
+      if (clientStamp !== serverStamp) {
+        loadedStamp = clientStamp;
+        if (dismissedStamp !== serverStamp) {
           showBanner(data);
+        } else {
+          updateAboutPanel(data, true);
         }
       } else {
-        loadedVersion = data.version;
+        loadedStamp = serverStamp;
+        try {
+          localStorage.setItem(STORAGE_KEY, serverStamp);
+        } catch (_) {}
+        updateAboutPanel(data, false);
       }
       return;
     }
 
-    // เช็กระหว่างใช้งานหรือตอนสลับกลับเข้าแอพ
-    if (loadedVersion && data.version !== loadedVersion && dismissedVersion !== data.version) {
-      showBanner(data);
+    // เช็กระหว่างใช้งานหรือตอนสลับกลับเข้าแอพ: ถ้าวัน-เวลาบนเซิร์ฟเวอร์ไม่ตรงกับฝั่งผู้ใช้ให้แจ้งเตือนทันที
+    if (loadedStamp && serverStamp !== loadedStamp) {
+      if (dismissedStamp !== serverStamp) {
+        showBanner(data);
+      } else {
+        updateAboutPanel(data, true);
+      }
+    } else {
+      updateAboutPanel(data, false);
     }
   }
 
@@ -105,12 +178,21 @@
       clearSiteCookies();
     } catch (_) {}
 
-    // 2. ล้าง sessionStorage และ localStorage (เก็บค่าธีมมืด/สว่างไว้ให้ผู้ใช้ไม่เสียการตั้งค่า)
-    let savedTheme = null;
+    // 2. ล้าง sessionStorage และรีเซ็ตเฉพาะคีย์แคช (คงการตั้งค่าทั้งหมดของผู้ใช้ tarot108_* ไว้ครบ)
+    const preservedPrefs = {};
     try {
-      savedTheme = localStorage.getItem('tarot108_theme');
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith('tarot108_') && key !== STORAGE_KEY) {
+          preservedPrefs[key] = localStorage.getItem(key);
+        }
+      }
       localStorage.clear();
-      if (savedTheme) localStorage.setItem('tarot108_theme', savedTheme);
+      Object.keys(preservedPrefs).forEach((key) => {
+        if (preservedPrefs[key] !== null) {
+          localStorage.setItem(key, preservedPrefs[key]);
+        }
+      });
       if (nextVersion) localStorage.setItem(STORAGE_KEY, nextVersion);
     } catch (_) {}
 
@@ -161,23 +243,25 @@
       applyBtn.textContent = 'กำลังอัปเดต...';
     }
 
-    let latestVersion = pendingVersion;
-    if (manualTrigger || !latestVersion) {
+    let latestStamp = pendingStamp;
+    if (manualTrigger || !latestStamp) {
       const latest = await fetchServerVersion();
-      if (latest && latest.version) {
-        latestVersion = latest.version;
+      if (latest) {
+        latestStamp = makeVersionStamp(latest);
       }
     }
 
-    await clearCachesAndStorage(latestVersion);
+    await clearCachesAndStorage(latestStamp);
 
     // บังคับโหลดหน้าใหม่แบบล้างแคชพารามิเตอร์ เพื่อให้ Safari PWA และ Chrome ดึงไฟล์ล่าสุดทันที
     const cleanUrl = window.location.href.split('?')[0];
-    const stamp = encodeURIComponent(latestVersion || String(Date.now()));
+    const stamp = encodeURIComponent(latestStamp || String(Date.now()));
     window.location.replace(`${cleanUrl}?v=${stamp}&t=${Date.now()}`);
   }
 
   function initUpdater() {
+    updateAboutPanel(null, false);
+
     const applyBtn = document.getElementById('updateApplyBtn');
     const closeBtn = document.getElementById('updateCloseBtn');
     const manualBtn = document.getElementById('manualUpdateBtn');
@@ -190,7 +274,7 @@
     }
     if (closeBtn) {
       closeBtn.addEventListener('click', () => {
-        dismissedVersion = pendingVersion;
+        dismissedStamp = pendingStamp;
         hideBanner();
       });
     }

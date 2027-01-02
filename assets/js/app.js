@@ -855,15 +855,93 @@
     }
   }
 
-  /* ===================== SETTINGS MODAL ===================== */
+  /* ===================== SETTINGS MODAL (Draft + Save / Discard on Close) ===================== */
+  let settingsDraft = null;
+
+  function syncSettingsModalUI(draft) {
+    if (!draft) return;
+    if (els.styleGridBtn) els.styleGridBtn.classList.toggle('active', draft.drawStyle === 'grid');
+    if (els.styleStackBtn) els.styleStackBtn.classList.toggle('active', draft.drawStyle === 'stack');
+    if (els.readingGuidedBtn) els.readingGuidedBtn.classList.toggle('active', draft.readingMode === 'guided');
+    if (els.readingFreeBtn) els.readingFreeBtn.classList.toggle('active', draft.readingMode === 'free');
+    if (els.favModesChecks) {
+      const inputs = Array.from(els.favModesChecks.querySelectorAll('input[type="checkbox"]'));
+      inputs.forEach((cb) => {
+        cb.checked = draft.favModes.includes(cb.value);
+      });
+    }
+    if (els.customCountInput) els.customCountInput.value = String(draft.customCount);
+    if (els.reversedToggle) els.reversedToggle.checked = Boolean(draft.allowReversed);
+    if (els.orderToggle) els.orderToggle.checked = Boolean(draft.showOrderBadge);
+    if (els.liteModeToggle) els.liteModeToggle.checked = Boolean(draft.liteMode);
+  }
+
   function openSettings() {
+    settingsDraft = {
+      drawStyle: state.drawStyle,
+      readingMode: state.readingMode,
+      favModes: state.favModes.slice(),
+      customCount: state.customCount,
+      allowReversed: state.allowReversed,
+      showOrderBadge: state.showOrderBadge,
+      liteMode: state.liteMode,
+    };
+    syncSettingsModalUI(settingsDraft);
     els.settingsModal.hidden = false;
     document.body.style.overflow = 'hidden';
   }
 
   function closeSettings() {
+    settingsDraft = null;
     els.settingsModal.hidden = true;
     document.body.style.overflow = '';
+  }
+
+  function saveSettings() {
+    if (!settingsDraft) {
+      closeSettings();
+      return;
+    }
+
+    const total = Number(config.TOTAL_CARDS) || 108;
+    let customVal = parseInt(els.customCountInput ? els.customCountInput.value : String(settingsDraft.customCount), 10);
+    if (Number.isNaN(customVal) || customVal < 1) customVal = 1;
+    if (customVal > total) customVal = total;
+    settingsDraft.customCount = customVal;
+
+    const prevReversed = state.allowReversed;
+
+    state.drawStyle = settingsDraft.drawStyle === 'grid' ? 'grid' : 'stack';
+    state.readingMode = settingsDraft.readingMode === 'free' ? 'free' : 'guided';
+    state.favModes = settingsDraft.favModes.slice();
+    state.customCount = settingsDraft.customCount;
+    state.allowReversed = Boolean(settingsDraft.allowReversed);
+    state.showOrderBadge = Boolean(settingsDraft.showOrderBadge);
+    state.liteMode = Boolean(settingsDraft.liteMode);
+
+    document.documentElement.setAttribute('data-lite', state.liteMode ? 'true' : 'false');
+
+    try {
+      localStorage.setItem('tarot108_draw_style', state.drawStyle);
+      localStorage.setItem('tarot108_reading_mode', state.readingMode);
+      localStorage.setItem('tarot108_fav_modes', JSON.stringify(state.favModes));
+      localStorage.setItem('tarot108_custom_count', String(state.customCount));
+      localStorage.setItem('tarot108_reversed', state.allowReversed ? '1' : '0');
+      localStorage.setItem('tarot108_order_badge', state.showOrderBadge ? '1' : '0');
+      localStorage.setItem('tarot108_lite_mode', state.liteMode ? '1' : '0');
+    } catch (_) {}
+
+    renderModeSelector();
+    updateStartButtonLabel();
+
+    if (state.view === 'table') {
+      renderTableView();
+    } else if (state.view === 'setup' && prevReversed !== state.allowReversed) {
+      triggerShuffleDeck(false);
+    }
+
+    closeSettings();
+    showToast('บันทึกการตั้งค่าเรียบร้อยแล้ว');
   }
 
   /* ===================== LIGHTBOX (ขยายดูภาพเต็มจอ + ซูม 2 นิ้วเฉพาะภาพ) ===================== */
@@ -987,24 +1065,50 @@
 
     els.settingsBtn.addEventListener('click', openSettings);
     els.settingsCloseBtn.addEventListener('click', closeSettings);
+    if (els.settingsCancelBtn) els.settingsCancelBtn.addEventListener('click', closeSettings);
+    if (els.settingsSaveBtn) els.settingsSaveBtn.addEventListener('click', saveSettings);
     els.settingsModal.addEventListener('click', (e) => {
       if (e.target === els.settingsModal) closeSettings();
     });
 
-    // ตั้งค่ารูปแบบการจับไพ่ (กางทั้งสำรับ 9x12 / กองเดียว)
-    if (els.styleGridBtn) els.styleGridBtn.addEventListener('click', () => setDrawStyle('grid'));
-    if (els.styleStackBtn) els.styleStackBtn.addEventListener('click', () => setDrawStyle('stack'));
+    // ตั้งค่ารูปแบบการจับไพ่ (แก้เฉพาะใน draft จนกว่าจะกดบันทึก)
+    if (els.styleGridBtn) {
+      els.styleGridBtn.addEventListener('click', () => {
+        if (!settingsDraft) return;
+        settingsDraft.drawStyle = 'grid';
+        syncSettingsModalUI(settingsDraft);
+      });
+    }
+    if (els.styleStackBtn) {
+      els.styleStackBtn.addEventListener('click', () => {
+        if (!settingsDraft) return;
+        settingsDraft.drawStyle = 'stack';
+        syncSettingsModalUI(settingsDraft);
+      });
+    }
 
     // ตั้งค่ารูปแบบการอ่านไพ่ (มีผังกำกับ / อ่านอิสระ)
-    if (els.readingGuidedBtn) els.readingGuidedBtn.addEventListener('click', () => setReadingMode('guided'));
-    if (els.readingFreeBtn) els.readingFreeBtn.addEventListener('click', () => setReadingMode('free'));
+    if (els.readingGuidedBtn) {
+      els.readingGuidedBtn.addEventListener('click', () => {
+        if (!settingsDraft) return;
+        settingsDraft.readingMode = 'guided';
+        syncSettingsModalUI(settingsDraft);
+      });
+    }
+    if (els.readingFreeBtn) {
+      els.readingFreeBtn.addEventListener('click', () => {
+        if (!settingsDraft) return;
+        settingsDraft.readingMode = 'free';
+        syncSettingsModalUI(settingsDraft);
+      });
+    }
 
-    // ตั้งค่า Checkbox เลือกโหมดที่ใช้บ่อย 3 โหมด
+    // ตั้งค่า Checkbox เลือกโหมดที่ใช้บ่อย 3 โหมด (แก้เฉพาะใน draft)
     if (els.favModesChecks) {
       const inputs = Array.from(els.favModesChecks.querySelectorAll('input[type="checkbox"]'));
       inputs.forEach((cb) => {
-        cb.checked = state.favModes.includes(cb.value);
         cb.addEventListener('change', () => {
+          if (!settingsDraft) return;
           const checked = inputs.filter((i) => i.checked).map((i) => i.value);
           if (checked.length > 3) {
             cb.checked = false;
@@ -1016,31 +1120,21 @@
             showToast('ต้องเลือกอย่างน้อย 1 โหมด');
             return;
           }
-          state.favModes = checked;
-          try {
-            localStorage.setItem('tarot108_fav_modes', JSON.stringify(state.favModes));
-          } catch (_) {}
-          renderModeSelector();
-          updateStartButtonLabel();
+          settingsDraft.favModes = checked;
         });
       });
     }
 
-    // ตั้งค่าโหมดกำหนดจำนวนเอง (1-108 ใบ)
+    // ตั้งค่าโหมดกำหนดจำนวนเอง (1-108 ใบ — แก้เฉพาะใน draft)
     if (els.customCountInput) {
-      els.customCountInput.value = String(state.customCount);
       els.customCountInput.addEventListener('change', () => {
+        if (!settingsDraft) return;
         const total = Number(config.TOTAL_CARDS) || 108;
         let val = parseInt(els.customCountInput.value, 10);
         if (Number.isNaN(val) || val < 1) val = 1;
         if (val > total) val = total;
-        state.customCount = val;
+        settingsDraft.customCount = val;
         els.customCountInput.value = String(val);
-        try {
-          localStorage.setItem('tarot108_custom_count', String(val));
-        } catch (_) {}
-        renderModeSelector();
-        updateStartButtonLabel();
       });
     }
 
@@ -1055,36 +1149,20 @@
       els.gridShuffleBtn.addEventListener('click', handleGridShuffle);
     }
 
-    els.reversedToggle.checked = state.allowReversed;
     els.reversedToggle.addEventListener('change', (e) => {
-      state.allowReversed = e.target.checked;
-      try {
-        localStorage.setItem('tarot108_reversed', state.allowReversed ? '1' : '0');
-      } catch (_) {}
-      if (state.view === 'setup') {
-        triggerShuffleDeck(false);
-      }
+      if (!settingsDraft) return;
+      settingsDraft.allowReversed = e.target.checked;
     });
 
-    els.orderToggle.checked = state.showOrderBadge;
     els.orderToggle.addEventListener('change', (e) => {
-      state.showOrderBadge = e.target.checked;
-      try {
-        localStorage.setItem('tarot108_order_badge', state.showOrderBadge ? '1' : '0');
-      } catch (_) {}
-      if (state.view === 'table') {
-        renderTableView();
-      }
+      if (!settingsDraft) return;
+      settingsDraft.showOrderBadge = e.target.checked;
     });
 
     if (els.liteModeToggle) {
-      els.liteModeToggle.checked = state.liteMode;
       els.liteModeToggle.addEventListener('change', (e) => {
-        state.liteMode = e.target.checked;
-        document.documentElement.setAttribute('data-lite', state.liteMode ? 'true' : 'false');
-        try {
-          localStorage.setItem('tarot108_lite_mode', state.liteMode ? '1' : '0');
-        } catch (_) {}
+        if (!settingsDraft) return;
+        settingsDraft.liteMode = e.target.checked;
       });
     }
 
@@ -1302,6 +1380,8 @@
     els.settingsBtn = document.getElementById('settingsBtn');
     els.settingsModal = document.getElementById('settingsModal');
     els.settingsCloseBtn = document.getElementById('settingsCloseBtn');
+    els.settingsCancelBtn = document.getElementById('settingsCancelBtn');
+    els.settingsSaveBtn = document.getElementById('settingsSaveBtn');
 
     els.setupView = document.getElementById('setupView');
     els.gridPickView = document.getElementById('gridPickView');

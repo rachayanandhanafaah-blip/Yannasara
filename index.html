@@ -21,7 +21,7 @@
     href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@600;700&family=Sarabun:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./assets/css/style.css?v=18" />
+  <link rel="stylesheet" href="./assets/css/style.css?v=20" />
 </head>
 <body>
   <header class="app-header">
@@ -228,10 +228,37 @@
 
         <hr class="modal-divider" />
 
-        <!-- 4. อัปเดตและล้างแคช -->
+        <!-- 4. เกี่ยวกับแอพ และอัปเดต -->
+        <div class="about-card">
+          <div class="about-card-head">
+            <span class="about-card-title">เกี่ยวกับแอพ</span>
+            <span id="aboutUpdateStatus" class="about-status-pill">เวอร์ชันล่าสุด</span>
+          </div>
+          <dl class="about-list">
+            <div class="about-row">
+              <dt>ผู้สร้างสรรค์</dt>
+              <dd id="aboutCreator">เจ้าฟ้า (ตุนท์ วิชธุว แพรขาว)</dd>
+            </div>
+            <div class="about-row">
+              <dt>รุ่นแอพ</dt>
+              <dd id="aboutVersion">3.6</dd>
+            </div>
+            <div class="about-row">
+              <dt>ปรับปรุงล่าสุด</dt>
+              <dd id="aboutUpdatedAt">2 มกราคม 2570</dd>
+            </div>
+          </dl>
+        </div>
+
         <div class="modal-action-block">
-          <p class="modal-note">หากอัปโหลดภาพไพ่เพิ่มหรือมีการอัปเดตแอพ สามารถกดปุ่มด้านล่างเพื่อล้างแคชและคุกกี้ได้ทันที</p>
-          <button id="manualUpdateBtn" type="button" class="btn-secondary">อัปเดตแอพและล้างแคช / คุกกี้</button>
+          <p class="modal-note">หากมีการอัปเดตแอพหรือเพิ่มภาพไพ่ใหม่ กดด้านล่างเพื่อล้างแคชได้ทันที (ระบบจะยังคงการตั้งค่าของคุณไว้ครบ)</p>
+          <button id="manualUpdateBtn" type="button" class="btn-secondary">อัปเดตแอพและล้างแคช</button>
+        </div>
+
+        <!-- แถบปุ่มบันทึก / ปิด (กดปิด = ไม่บันทึก) -->
+        <div class="modal-footer">
+          <button id="settingsCancelBtn" type="button" class="btn-secondary">ปิด</button>
+          <button id="settingsSaveBtn" type="button" class="btn-primary">บันทึกการตั้งค่า</button>
         </div>
       </div>
     </div>
@@ -263,11 +290,11 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./assets/js/config.js?v=10"></script>
+  <script src="./assets/js/config.js?v=21"></script>
   <script src="./assets/js/shuffle.js?v=10"></script>
   <script src="./assets/js/protection.js?v=10"></script>
   <script src="./assets/js/renderer.js?v=12"></script>
-  <script src="./assets/js/app.js?v=18"></script>
-  <script src="./assets/js/updater.js?v=13"></script>
+  <script src="./assets/js/app.js?v=19"></script>
+  <script src="./assets/js/updater.js?v=21"></script>
 </body>
 </html>
