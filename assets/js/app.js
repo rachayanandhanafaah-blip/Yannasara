@@ -260,16 +260,34 @@
     }
   }
 
+  function syncIosStatusBarTheme(bgColor, theme) {
+    document.documentElement.style.backgroundColor = bgColor;
+    document.documentElement.style.colorScheme = theme;
+    if (document.body) {
+      document.body.style.backgroundColor = bgColor;
+    }
+
+    // บังคับ iOS Safari / PWA วาดสีแถบนาฬิกาด้านบนใหม่ทันทีโดยการถอดและสร้าง <meta name="theme-color"> ใหม่
+    document.querySelectorAll('meta[name="theme-color"]').forEach((el) => el.remove());
+    const freshMeta = document.createElement('meta');
+    freshMeta.name = 'theme-color';
+    freshMeta.content = bgColor;
+    document.head.appendChild(freshMeta);
+
+    // ทริกเกอร์ซ้ำในเฟรมถัดไปสำหรับ iOS PWA standalone บางรุ่นที่จับการเปลี่ยน meta ช้าไป 1 เฟรม
+    if (typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(() => {
+        freshMeta.setAttribute('content', bgColor);
+      });
+    }
+  }
+
   function setTheme(theme) {
     state.theme = theme;
     const bgColor = theme === 'dark' ? '#081326' : '#f6f0e3';
     document.documentElement.setAttribute('data-theme', theme);
-    document.documentElement.style.backgroundColor = bgColor;
     els.themeBtn.textContent = theme === 'dark' ? 'โหมดสว่าง' : 'โหมดมืด';
-    const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) {
-      metaTheme.setAttribute('content', bgColor);
-    }
+    syncIosStatusBarTheme(bgColor, theme);
     rerenderVisibleCardBacks();
     try {
       localStorage.setItem('tarot108_theme', theme);
