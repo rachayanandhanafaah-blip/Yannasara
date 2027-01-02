@@ -21,7 +21,7 @@
     href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@600;700&family=Sarabun:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./assets/css/style.css?v=20" />
+  <link rel="stylesheet" href="./assets/css/style.css?v=24" />
 </head>
 <body>
   <header class="app-header">
@@ -189,7 +189,7 @@
 
         <!-- 2. เลือกโหมดจับไพ่ที่ใช้บ่อย 3 โหมด + กำหนดเอง 1 โหมด -->
         <div class="settings-group">
-          <p class="section-label">โหมดที่ใช้บ่อยบนหน้าแรก (เลือกได้ 3 โหมด)</p>
+          <p class="section-label">โหมดที่ใช้บ่อยบนหน้าแรก (เลือกได้สูงสุด 5 โหมด)</p>
           <div id="favModesChecks" class="fav-checks-grid">
             <label class="check-chip"><input type="checkbox" value="1" /> <span>1 ใบ</span></label>
             <label class="check-chip"><input type="checkbox" value="3" /> <span>3 ใบ</span></label>
@@ -198,9 +198,11 @@
             <label class="check-chip"><input type="checkbox" value="10" /> <span>10 ใบ</span></label>
             <label class="check-chip"><input type="checkbox" value="11" /> <span>11 ใบ</span></label>
             <label class="check-chip"><input type="checkbox" value="12" /> <span>12 ใบ</span></label>
+            <label class="check-chip"><input type="checkbox" value="custom" /> <span>กำหนดเอง</span></label>
+            <label class="check-chip"><input type="checkbox" value="free" /> <span>จับไปเรื่อย</span></label>
           </div>
 
-          <div class="custom-count-row">
+          <div id="customCountRow" class="custom-count-row">
             <label for="customCountInput">โหมดกำหนดจำนวนเอง (1–108 ใบ)</label>
             <input id="customCountInput" type="number" min="1" max="108" inputmode="numeric" value="9" class="custom-count-input" />
           </div>
@@ -228,27 +230,14 @@
 
         <hr class="modal-divider" />
 
-        <!-- 4. เกี่ยวกับแอพ และอัปเดต -->
-        <div class="about-card">
-          <div class="about-card-head">
-            <span class="about-card-title">เกี่ยวกับแอพ</span>
-            <span id="aboutUpdateStatus" class="about-status-pill">เวอร์ชันล่าสุด</span>
-          </div>
-          <dl class="about-list">
-            <div class="about-row">
-              <dt>ผู้สร้างสรรค์</dt>
-              <dd id="aboutCreator">เจ้าฟ้า (ตุนท์ วิชธุว แพรขาว)</dd>
-            </div>
-            <div class="about-row">
-              <dt>รุ่นแอพ</dt>
-              <dd id="aboutVersion">3.6</dd>
-            </div>
-            <div class="about-row">
-              <dt>ปรับปรุงล่าสุด</dt>
-              <dd id="aboutUpdatedAt">2 มกราคม 2570</dd>
-            </div>
-          </dl>
-        </div>
+        <!-- 4. ปุ่มเปิดหน้าต่าง "เกี่ยวกับแอพ" และปุ่มอัปเดต -->
+        <button id="openAboutBtn" type="button" class="about-link-btn">
+          <span>เกี่ยวกับแอพ</span>
+          <span class="about-link-right">
+            <span id="aboutBadgeInline" class="about-status-pill has-update" hidden>มีอัปเดตใหม่</span>
+            <span id="aboutVersionInline" class="about-link-ver">รุ่น 3.6 ›</span>
+          </span>
+        </button>
 
         <div class="modal-action-block">
           <p class="modal-note">หากมีการอัปเดตแอพหรือเพิ่มภาพไพ่ใหม่ กดด้านล่างเพื่อล้างแคชได้ทันที (ระบบจะยังคงการตั้งค่าของคุณไว้ครบ)</p>
@@ -261,6 +250,44 @@
           <button id="settingsSaveBtn" type="button" class="btn-primary">บันทึกการตั้งค่า</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- หน้าต่าง "เกี่ยวกับแอพ" -->
+  <div id="aboutModal" class="modal-backdrop" hidden>
+    <div class="modal-card modal-card-sm" role="dialog" aria-modal="true" aria-label="เกี่ยวกับแอพ">
+      <div class="modal-header">
+        <h2>เกี่ยวกับแอพ</h2>
+        <button id="aboutCloseBtn" type="button" class="icon-btn" aria-label="ปิด">✕</button>
+      </div>
+
+      <div class="about-brand-hero">
+        <div class="about-brand-name">ญาณสาร</div>
+        <div class="about-brand-sub">สำรับไพ่พยากรณ์ 108 ใบ</div>
+      </div>
+
+      <div class="about-card">
+        <div class="about-card-head">
+          <span class="about-card-title">ข้อมูลรุ่นและผู้สร้าง</span>
+          <span id="aboutUpdateStatus" class="about-status-pill">เวอร์ชันล่าสุด</span>
+        </div>
+        <dl class="about-list">
+          <div class="about-row">
+            <dt>ผู้สร้างสรรค์</dt>
+            <dd id="aboutCreator">เจ้าฟ้า (ตุนท์ วิชธุว แพรขาว)</dd>
+          </div>
+          <div class="about-row">
+            <dt>รุ่นแอพ</dt>
+            <dd id="aboutVersion">3.6</dd>
+          </div>
+          <div class="about-row">
+            <dt>ปรับปรุงล่าสุด</dt>
+            <dd id="aboutUpdatedAt">2 มกราคม 2570 เวลา 12:00 น.</dd>
+          </div>
+        </dl>
+      </div>
+
+      <button id="aboutDoneBtn" type="button" class="btn-secondary about-done-btn">ปิด</button>
     </div>
   </div>
 
@@ -294,7 +321,7 @@
   <script src="./assets/js/shuffle.js?v=10"></script>
   <script src="./assets/js/protection.js?v=10"></script>
   <script src="./assets/js/renderer.js?v=12"></script>
-  <script src="./assets/js/app.js?v=19"></script>
-  <script src="./assets/js/updater.js?v=21"></script>
+  <script src="./assets/js/app.js?v=25"></script>
+  <script src="./assets/js/updater.js?v=22"></script>
 </body>
 </html>

@@ -184,7 +184,7 @@
     drawStyle: 'stack', // 'stack' = กองเดียวจับใบบนสุด (ค่ามาตรฐาน), 'grid' = กางทั้งสำรับ 9x12
     readingMode: 'guided', // 'guided' = มีผังกำกับ, 'free' = อ่านอิสระ
     spreadVariantByCount: { 3: 'dhamma', 5: 'deep', 7: 'seven_dim' },
-    favModes: ['1', '3', '5'], // โหมดที่ใช้บ่อยบนหน้าแรก (สูงสุด 3 โหมด)
+    favModes: ['1', '3', '5', 'custom', 'free'], // โหมดที่ใช้บ่อยบนหน้าแรก (สูงสุด 5 โหมด รวมกำหนดเองและจับไปเรื่อย)
     customCount: 9, // โหมดกำหนดจำนวนเอง (1-108 ใบ)
     modeId: '3',
     availableCardIds: [],
@@ -206,13 +206,21 @@
 
   function getActiveHomeModes() {
     const favs = PRESET_MODES.filter((m) => state.favModes.includes(m.id));
-    const customMode = {
-      id: 'custom',
-      label: `กำหนดเอง (${state.customCount} ใบ)`,
-      count: state.customCount,
-    };
-    const freeMode = { id: 'free', label: 'จับไปเรื่อย', count: null };
-    return [...favs, customMode, freeMode];
+    const list = [...favs];
+    if (state.favModes.includes('custom')) {
+      list.push({
+        id: 'custom',
+        label: `กำหนดเอง (${state.customCount} ใบ)`,
+        count: state.customCount,
+      });
+    }
+    if (state.favModes.includes('free')) {
+      list.push({ id: 'free', label: 'จับไปเรื่อย', count: null });
+    }
+    if (list.length === 0) {
+      list.push(PRESET_MODES[1]); // กันพลาดอย่างน้อย 1 โหมด (3 ใบ)
+    }
+    return list;
   }
 
   function getSelectedMode() {
@@ -871,6 +879,7 @@
       });
     }
     if (els.customCountInput) els.customCountInput.value = String(draft.customCount);
+    if (els.customCountRow) els.customCountRow.hidden = !draft.favModes.includes('custom');
     if (els.reversedToggle) els.reversedToggle.checked = Boolean(draft.allowReversed);
     if (els.orderToggle) els.orderToggle.checked = Boolean(draft.showOrderBadge);
     if (els.liteModeToggle) els.liteModeToggle.checked = Boolean(draft.liteMode);
@@ -895,6 +904,16 @@
     settingsDraft = null;
     els.settingsModal.hidden = true;
     document.body.style.overflow = '';
+  }
+
+  function openAboutModal() {
+    if (!els.aboutModal) return;
+    els.aboutModal.hidden = false;
+  }
+
+  function closeAboutModal() {
+    if (!els.aboutModal) return;
+    els.aboutModal.hidden = true;
   }
 
   function saveSettings() {
@@ -1071,6 +1090,15 @@
       if (e.target === els.settingsModal) closeSettings();
     });
 
+    if (els.openAboutBtn) els.openAboutBtn.addEventListener('click', openAboutModal);
+    if (els.aboutCloseBtn) els.aboutCloseBtn.addEventListener('click', closeAboutModal);
+    if (els.aboutDoneBtn) els.aboutDoneBtn.addEventListener('click', closeAboutModal);
+    if (els.aboutModal) {
+      els.aboutModal.addEventListener('click', (e) => {
+        if (e.target === els.aboutModal) closeAboutModal();
+      });
+    }
+
     // ตั้งค่ารูปแบบการจับไพ่ (แก้เฉพาะใน draft จนกว่าจะกดบันทึก)
     if (els.styleGridBtn) {
       els.styleGridBtn.addEventListener('click', () => {
@@ -1103,16 +1131,16 @@
       });
     }
 
-    // ตั้งค่า Checkbox เลือกโหมดที่ใช้บ่อย 3 โหมด (แก้เฉพาะใน draft)
+    // ตั้งค่า Checkbox เลือกโหมดที่ใช้บ่อย สูงสุด 5 โหมด รวมกำหนดเองและจับไปเรื่อย (แก้เฉพาะใน draft)
     if (els.favModesChecks) {
       const inputs = Array.from(els.favModesChecks.querySelectorAll('input[type="checkbox"]'));
       inputs.forEach((cb) => {
         cb.addEventListener('change', () => {
           if (!settingsDraft) return;
           const checked = inputs.filter((i) => i.checked).map((i) => i.value);
-          if (checked.length > 3) {
+          if (checked.length > 5) {
             cb.checked = false;
-            showToast('เลือกได้สูงสุด 3 โหมด กรุณายกเลิกโหมดเดิมก่อน');
+            showToast('เลือกได้สูงสุด 5 โหมด กรุณายกเลิกโหมดเดิมก่อน');
             return;
           }
           if (checked.length === 0) {
@@ -1121,6 +1149,9 @@
             return;
           }
           settingsDraft.favModes = checked;
+          if (els.customCountRow) {
+            els.customCountRow.hidden = !checked.includes('custom');
+          }
         });
       });
     }
@@ -1382,6 +1413,10 @@
     els.settingsCloseBtn = document.getElementById('settingsCloseBtn');
     els.settingsCancelBtn = document.getElementById('settingsCancelBtn');
     els.settingsSaveBtn = document.getElementById('settingsSaveBtn');
+    els.openAboutBtn = document.getElementById('openAboutBtn');
+    els.aboutModal = document.getElementById('aboutModal');
+    els.aboutCloseBtn = document.getElementById('aboutCloseBtn');
+    els.aboutDoneBtn = document.getElementById('aboutDoneBtn');
 
     els.setupView = document.getElementById('setupView');
     els.gridPickView = document.getElementById('gridPickView');
@@ -1392,6 +1427,7 @@
     els.styleGridBtn = document.getElementById('styleGridBtn');
     els.styleStackBtn = document.getElementById('styleStackBtn');
     els.favModesChecks = document.getElementById('favModesChecks');
+    els.customCountRow = document.getElementById('customCountRow');
     els.customCountInput = document.getElementById('customCountInput');
 
     els.gridPickProgress = document.getElementById('gridPickProgress');
@@ -1487,7 +1523,7 @@
       const favRaw = localStorage.getItem('tarot108_fav_modes');
       if (favRaw) {
         const parsed = JSON.parse(favRaw);
-        if (Array.isArray(parsed) && parsed.length >= 1 && parsed.length <= 3) {
+        if (Array.isArray(parsed) && parsed.length >= 1 && parsed.length <= 5) {
           state.favModes = parsed;
         }
       }
