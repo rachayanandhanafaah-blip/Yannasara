@@ -256,8 +256,8 @@ button {
   padding: 9px 6px;
   border-radius: 10px;
   border: 1px solid var(--border);
-  background: var(--bg-elevated);
-  color: var(--text-muted);
+  background: var(--bg-surface);
+  color: var(--text);
   font-size: 0.82rem;
   font-weight: 600;
   line-height: 1.25;
@@ -670,7 +670,7 @@ button {
 .card-pos-title {
   font-size: 0.84rem;
   font-weight: 600;
-  color: var(--accent);
+  color: var(--gold);
   word-break: break-word;
 }
 
@@ -709,7 +709,7 @@ button {
 
 /* ไฮไลต์ใบสรุปของผัง 11 ใบเล็กน้อย */
 .card-slot.is-summary-slot .card-face {
-  border-color: var(--accent);
+  border-color: var(--gold);
 }
 
 .card-slot.is-summary-slot .card-pos-title {
@@ -728,8 +728,8 @@ button {
 
 .variant-pill {
   border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text-muted);
+  background: var(--bg-surface);
+  color: var(--text);
   border-radius: 999px;
   padding: 6px 13px;
   font-size: 0.82rem;
@@ -740,9 +740,9 @@ button {
 }
 
 .variant-pill.active {
-  background: var(--accent);
-  color: #161006;
-  border-color: var(--accent);
+  background: var(--gold);
+  color: var(--gold-ink);
+  border-color: var(--gold);
   font-weight: 700;
 }
 
@@ -1115,9 +1115,67 @@ button {
   margin: 2px 0;
 }
 
+/* ปุ่มแถวเดียวสำหรับเปิดหน้าต่าง "เกี่ยวกับแอพ" ในหน้าตั้งค่า */
+.about-link-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.about-link-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.about-link-ver {
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.modal-card-sm {
+  max-width: 390px;
+}
+
+.about-brand-hero {
+  text-align: center;
+  padding: 8px 0 14px;
+}
+
+.about-brand-name {
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--gold);
+  letter-spacing: 0.02em;
+}
+
+.about-brand-sub {
+  margin-top: 2px;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.about-done-btn {
+  width: 100%;
+  margin-top: 4px;
+}
+
 /* กล่องเมนู "เกี่ยวกับแอพ" ในหน้าตั้งค่า */
 .about-card {
-  background: var(--bg-elevated, var(--surface-2, rgba(255, 255, 255, 0.03)));
+  background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 12px 14px;
@@ -1135,7 +1193,7 @@ button {
 .about-card-title {
   font-size: 0.9rem;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--gold);
 }
 
 .about-status-pill {
@@ -1149,9 +1207,9 @@ button {
 }
 
 .about-status-pill.has-update {
-  background: var(--accent);
-  color: #161006;
-  border-color: var(--accent);
+  background: var(--gold);
+  color: var(--gold-ink);
+  border-color: var(--gold);
 }
 
 .about-list {
@@ -1196,7 +1254,7 @@ button {
   gap: 10px;
   margin-top: 16px;
   padding-top: 12px;
-  background: var(--surface);
+  background: var(--bg-elevated);
   border-top: 1px solid var(--border);
 }
 
@@ -1367,7 +1425,35 @@ button {
 }
 
 /* ==================== แยกระยะขอบล่างระหว่าง iPhone (iOS) กับ Android ==================== */
-/* ฝั่ง iPhone: กดแถบปุ่มล่างให้ชิดเหนือขีด Home Indicator พอดี ไม่ลอยสูง */
+/* ฝั่ง iPhone: จัดหน้าแรกให้เต็มความสูงจออย่างสมดุล (ไม่ว่าจะแสดง 3, 4 หรือ 5 โหมด) และกดแถบปุ่มล่างชิดเหนือขีด Home Indicator */
+[data-os='ios'] #setupView:not([hidden]) {
+  min-height: calc(100dvh - 116px - var(--safe-top));
+  display: flex;
+  flex-direction: column;
+}
+
+[data-os='ios'] .setup-layout {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  padding-top: 8px;
+  padding-bottom: max(6px, calc(var(--safe-bottom) - 18px));
+}
+
+[data-os='ios'] .deck-preview-col {
+  margin: auto 0;
+}
+
+[data-os='ios'] .deck-stack {
+  width: clamp(148px, 22dvh, 208px);
+}
+
+[data-os='ios'] .setup-panel {
+  margin-top: auto;
+}
+
 [data-os='ios'] .bottom-dock {
   padding-top: 8px;
   padding-bottom: max(8px, calc(var(--safe-bottom) - 22px));
@@ -1420,22 +1506,22 @@ button {
   padding-bottom: calc(96px + var(--safe-bottom));
 }
 
-/* รองรับหน้าจอที่มีความสูงจำกัด (เช่น เปิดผ่านเบราว์เซอร์ใน Messenger / LINE) */
-@media (max-height: 760px) {
-  .setup-layout {
+/* รองรับหน้าจอที่มีความสูงจำกัดมาก (เช่น มือถือจอเล็กหรือเปิดใน Messenger / LINE — ไม่ไปย่อ iPhone จอสูง) */
+@media (max-height: 680px) {
+  html:not([data-os='ios']) .setup-layout {
     gap: 10px;
   }
 
-  .deck-stack {
+  html:not([data-os='ios']) .deck-stack {
     width: min(124px, 32vw);
   }
 
-  .setup-panel {
+  html:not([data-os='ios']) .setup-panel {
     padding: 12px 14px;
     gap: 10px;
   }
 
-  .mode-btn {
+  html:not([data-os='ios']) .mode-btn {
     padding: 8px 8px;
   }
 }
