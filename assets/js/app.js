@@ -24,12 +24,166 @@
     { id: '5', label: '5 ใบ', count: 5 },
     { id: '7', label: '7 ใบ', count: 7 },
     { id: '10', label: '10 ใบ', count: 10 },
+    { id: '11', label: '11 ใบ', count: 11 },
     { id: '12', label: '12 ใบ', count: 12 },
   ];
+
+  // ผังตำแหน่งไพ่สำหรับแต่ละโหมด (รองรับหลายผังย่อยในโหมด 3, 5, 7 ใบ)
+  const SPREAD_VARIANTS = {
+    1: [
+      {
+        id: 'daily',
+        label: 'ธรรมสารประจำรอบ',
+        positions: [
+          { title: 'ธรรมสารประจำรอบ', desc: 'แก่นของเรื่อง หรือสิ่งที่ควรตระหนักในเวลานี้' },
+        ],
+      },
+    ],
+    3: [
+      {
+        id: 'dhamma',
+        label: 'เหตุ–สติ–ผล',
+        positions: [
+          { title: 'เหตุที่ก่อ', desc: 'ต้นเหตุหรือปัจจัยที่ทำให้เกิดเรื่องนี้' },
+          { title: 'สติตอนนี้', desc: 'จุดที่ยืนอยู่และสิ่งที่ควรทำในปัจจุบัน' },
+          { title: 'ผลที่ตามมา', desc: 'แนวโน้มและผลลัพธ์ที่จะเกิดขึ้นข้างหน้า' },
+        ],
+      },
+      {
+        id: 'timeline',
+        label: 'อดีต–ปัจจุบัน–อนาคต',
+        positions: [
+          { title: 'อดีต', desc: 'เรื่องราวที่ผ่านมาแล้วและยังส่งผลอยู่' },
+          { title: 'ปัจจุบัน', desc: 'สถานการณ์จริงที่กำลังเผชิญอยู่ตอนนี้' },
+          { title: 'อนาคต', desc: 'ทิศทางที่จะคลี่คลายต่อไปข้างหน้า' },
+        ],
+      },
+      {
+        id: 'choice',
+        label: 'ตัดสินใจ A / B',
+        positions: [
+          { title: 'สภาพใจตอนนี้', desc: 'จุดตั้งต้นและความพร้อมของเราในตอนนี้' },
+          { title: 'หากเลือกทาง A', desc: 'แนวโน้มและบรรยากาศถ้าเลือกทางเลือกแรก' },
+          { title: 'หากเลือกทาง B', desc: 'แนวโน้มและบรรยากาศถ้าเลือกทางเลือกที่สอง' },
+        ],
+      },
+    ],
+    5: [
+      {
+        id: 'deep',
+        label: 'เจาะลึก 1 ประเด็น',
+        positions: [
+          { title: 'แก่นเรื่อง', desc: 'สถานการณ์จริงที่เป็นอยู่ตอนนี้' },
+          { title: 'แรงหนุน', desc: 'จุดแข็งหรือสิ่งที่เกื้อหนุนอยู่' },
+          { title: 'อุปสรรค', desc: 'สิ่งที่ฉุดรั้งหรือจุดที่ยังมองไม่เห็น' },
+          { title: 'คำแนะนำ', desc: 'ท่าทีหรือก้าวต่อไปที่เหมาะสม' },
+          { title: 'บทสรุป', desc: 'ผลลัพธ์ปลายทางหากเดินตามแนวทางนี้' },
+        ],
+      },
+      {
+        id: 'relation',
+        label: 'ความสัมพันธ์',
+        positions: [
+          { title: 'ใจเรา', desc: 'ความรู้สึกและมุมมองจากฝั่งเรา' },
+          { title: 'ใจเขา', desc: 'ความรู้สึกและมุมมองจากอีกฝ่าย' },
+          { title: 'จุดเชื่อมโยง', desc: 'สิ่งดีงามหรือแรงดึงดูดที่เชื่อมกันอยู่' },
+          { title: 'อุปสรรค', desc: 'สิ่งที่ต้องระวังหรือทำความเข้าใจร่วมกัน' },
+          { title: 'ทิศทางร่วมกัน', desc: 'แนวโน้มของความสัมพันธ์ในระยะถัดไป' },
+        ],
+      },
+    ],
+    7: [
+      {
+        id: 'seven_dim',
+        label: 'เจาะลึก 7 มิติ',
+        positions: [
+          { title: 'ตัวตนตอนนี้', desc: 'ความรู้สึกและสภาพจิตใจของเรา' },
+          { title: 'รากจากอดีต', desc: 'เหตุเดิมที่ยังส่งผลมาถึงปัจจุบัน' },
+          { title: 'รอบข้าง', desc: 'สถานการณ์ภายนอกและผู้ที่เกี่ยวข้อง' },
+          { title: 'สิ่งที่ควรทำ', desc: 'แนวทางที่ควรลงมือหรือรักษาไว้' },
+          { title: 'สิ่งที่ควรวาง', desc: 'เรื่องที่ควรระวังหรือปล่อยวางลง' },
+          { title: 'จุดเปลี่ยน', desc: 'จังหวะสำคัญที่กำลังจะเข้ามา' },
+          { title: 'ปลายทาง', desc: 'บทสรุปของเรื่องราวในรอบนี้' },
+        ],
+      },
+      {
+        id: 'weekly',
+        label: 'รายสัปดาห์ 7 วัน',
+        positions: [
+          { title: 'วันจันทร์', desc: 'พลังงานและข้อควรตระหนักประจำวันจันทร์' },
+          { title: 'วันอังคาร', desc: 'พลังงานและข้อควรตระหนักประจำวันอังคาร' },
+          { title: 'วันพุธ', desc: 'พลังงานและข้อควรตระหนักประจำวันพุธ' },
+          { title: 'วันพฤหัสบดี', desc: 'พลังงานและข้อควรตระหนักประจำวันพฤหัสบดี' },
+          { title: 'วันศุกร์', desc: 'พลังงานและข้อควรตระหนักประจำวันศุกร์' },
+          { title: 'วันเสาร์', desc: 'พลังงานและข้อควรตระหนักประจำวันเสาร์' },
+          { title: 'วันอาทิตย์', desc: 'พลังงานและข้อควรตระหนักประจำวันอาทิตย์' },
+        ],
+      },
+    ],
+    10: [
+      {
+        id: 'cross10',
+        label: 'ผัง 10 ใบ',
+        positions: [
+          { title: 'สถานการณ์หลัก', desc: 'ภาพรวมของเรื่องที่ถามในเวลานี้' },
+          { title: 'บททดสอบ', desc: 'สิ่งที่เข้ามาพาดขวางหรือท้าทาย' },
+          { title: 'รากฐานในใจ', desc: 'ความรู้สึกหรือแรงจูงใจลึกๆ' },
+          { title: 'อดีตใกล้ตัว', desc: 'เหตุการณ์ที่เพิ่งผ่านพ้นไป' },
+          { title: 'เป้าหมาย', desc: 'สิ่งที่ตั้งใจหรือคาดหวังไว้' },
+          { title: 'อนาคตอันใกล้', desc: 'แนวโน้มที่จะเกิดขึ้นในระยะใกล้' },
+          { title: 'พลังของตน', desc: 'ท่าทีและศักยภาพของตัวเราเอง' },
+          { title: 'สิ่งแวดล้อม', desc: 'คนรอบข้างที่มีอิทธิพลต่อเรื่องนี้' },
+          { title: 'หวัง / กังวล', desc: 'สิ่งที่ใจปรารถนาหรือหวั่นใจอยู่' },
+          { title: 'บทสรุป', desc: 'ผลลัพธ์ปลายทางโดยรวมทั้งหมด' },
+        ],
+      },
+    ],
+    11: [
+      {
+        id: 'house11',
+        label: '10 เรือน + สรุป',
+        positions: [
+          { title: 'ตนุ', desc: 'ตัวตน สุขภาพ และสภาพจิตใจตอนนี้' },
+          { title: 'กฎุมภะ', desc: 'การเงิน ทรัพย์สิน รายรับ-รายจ่าย' },
+          { title: 'สหัชชะ', desc: 'เพื่อนฝูง การสื่อสาร การเดินทางใกล้' },
+          { title: 'พันธุ', desc: 'บ้าน ครอบครัว ความมั่นคงพื้นฐาน' },
+          { title: 'ปุตตะ', desc: 'สิ่งใหม่ โอกาสใหม่ โปรเจกต์ บุตรบริวาร' },
+          { title: 'อริ', desc: 'อุปสรรค ปัญหา และบททดสอบที่ต้องฝ่าฟัน' },
+          { title: 'ปัตนิ', desc: 'คู่ครอง ความรัก หุ้นส่วน คู่สัญญา' },
+          { title: 'มรณะ', desc: 'การเปลี่ยนแปลง สิ่งที่ต้องจบหรือปล่อยวาง' },
+          { title: 'ศุภะ', desc: 'ผู้ใหญ่เกื้อหนุน ความก้าวหน้า ชื่อเสียง' },
+          { title: 'กัมมะ', desc: 'การงาน หน้าที่ ผลแห่งการกระทำ' },
+          { title: 'สรุป', desc: 'ใจความสำคัญรวมทั้งหมดของรอบนี้', isSummary: true },
+        ],
+      },
+    ],
+    12: [
+      {
+        id: 'house12',
+        label: '12 เรือนชะตา',
+        positions: [
+          { title: 'ตนุ', desc: 'ตัวตน สุขภาพ และสภาพจิตใจตอนนี้' },
+          { title: 'กฎุมภะ', desc: 'การเงิน ทรัพย์สิน รายรับ-รายจ่าย' },
+          { title: 'สหัชชะ', desc: 'เพื่อนฝูง การสื่อสาร การเดินทางใกล้' },
+          { title: 'พันธุ', desc: 'บ้าน ครอบครัว ความมั่นคงพื้นฐาน' },
+          { title: 'ปุตตะ', desc: 'สิ่งใหม่ โอกาสใหม่ โปรเจกต์ บุตรบริวาร' },
+          { title: 'อริ', desc: 'อุปสรรค ปัญหา และบททดสอบที่ต้องฝ่าฟัน' },
+          { title: 'ปัตนิ', desc: 'คู่ครอง ความรัก หุ้นส่วน คู่สัญญา' },
+          { title: 'มรณะ', desc: 'การเปลี่ยนแปลง สิ่งที่ต้องจบหรือปล่อยวาง' },
+          { title: 'ศุภะ', desc: 'ผู้ใหญ่เกื้อหนุน ความก้าวหน้า ชื่อเสียง' },
+          { title: 'กัมมะ', desc: 'การงาน หน้าที่ ผลแห่งการกระทำ' },
+          { title: 'ลาภะ', desc: 'โชคลาภ ผลตอบแทน และมิตรเกื้อหนุน' },
+          { title: 'วินาศ', desc: 'เรื่องลับหลัง จุดที่ควรระวังอย่างเงียบๆ' },
+        ],
+      },
+    ],
+  };
 
   const state = {
     view: 'setup', // 'setup' | 'grid' | 'stack' | 'free' | 'table'
     drawStyle: 'stack', // 'stack' = กองเดียวจับใบบนสุด (ค่ามาตรฐาน), 'grid' = กางทั้งสำรับ 9x12
+    readingMode: 'guided', // 'guided' = มีผังกำกับ, 'free' = อ่านอิสระ
+    spreadVariantByCount: { 3: 'dhamma', 5: 'deep', 7: 'seven_dim' },
     favModes: ['1', '3', '5'], // โหมดที่ใช้บ่อยบนหน้าแรก (สูงสุด 3 โหมด)
     customCount: 9, // โหมดกำหนดจำนวนเอง (1-108 ใบ)
     modeId: '3',
@@ -459,8 +613,83 @@
   function getSpreadClass() {
     const mode = getSelectedMode();
     if (mode.count === null) return 'spread-free';
-    if ([1, 3, 5, 7, 10, 12].includes(mode.count)) return `spread-${mode.count}`;
+    if ([1, 3, 5, 7, 10, 11, 12].includes(mode.count)) return `spread-${mode.count}`;
     return 'spread-free';
+  }
+
+  function getActiveSpreadVariant() {
+    const mode = getSelectedMode();
+    if (!mode || mode.count === null) return null;
+    const variants = SPREAD_VARIANTS[mode.count];
+    if (!variants || variants.length === 0) return null;
+    const savedId = state.spreadVariantByCount[mode.count];
+    return variants.find((v) => v.id === savedId) || variants[0];
+  }
+
+  function getCardPositionInfo(index) {
+    if (state.readingMode !== 'guided') return null;
+    const variant = getActiveSpreadVariant();
+    if (!variant || !variant.positions[index]) return null;
+    return variant.positions[index];
+  }
+
+  function renderSpreadVariantBar() {
+    if (!els.spreadVariantBar) return;
+    const mode = getSelectedMode();
+    const variants = mode && mode.count !== null ? SPREAD_VARIANTS[mode.count] : null;
+    if (state.readingMode !== 'guided' || !variants || variants.length <= 1) {
+      els.spreadVariantBar.hidden = true;
+      els.spreadVariantBar.innerHTML = '';
+      return;
+    }
+
+    const active = getActiveSpreadVariant();
+    els.spreadVariantBar.hidden = false;
+    els.spreadVariantBar.innerHTML = '';
+
+    variants.forEach((v) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `variant-pill${active && active.id === v.id ? ' active' : ''}`;
+      btn.textContent = v.label;
+      btn.addEventListener('click', () => {
+        if (state.spreadVariantByCount[mode.count] === v.id) return;
+        state.spreadVariantByCount[mode.count] = v.id;
+        try {
+          localStorage.setItem('tarot108_spread_variants', JSON.stringify(state.spreadVariantByCount));
+        } catch (_) {}
+        renderSpreadVariantBar();
+        updateTablePositionLabelsInPlace();
+      });
+      els.spreadVariantBar.appendChild(btn);
+    });
+  }
+
+  function updateTablePositionLabelsInPlace() {
+    const slots = els.tableGrid.querySelectorAll('.card-slot');
+    slots.forEach((slot) => {
+      const idx = parseInt(slot.dataset.index || '-1', 10);
+      if (idx < 0) return;
+      const posInfo = getCardPositionInfo(idx);
+      const titleEl = slot.querySelector('.card-pos-title');
+      const descEl = slot.querySelector('.card-pos-desc');
+      if (posInfo && titleEl) {
+        titleEl.textContent = posInfo.title;
+        if (descEl) descEl.textContent = posInfo.desc || '';
+      }
+    });
+  }
+
+  function setReadingMode(mode) {
+    state.readingMode = mode === 'free' ? 'free' : 'guided';
+    if (els.readingGuidedBtn) els.readingGuidedBtn.classList.toggle('active', state.readingMode === 'guided');
+    if (els.readingFreeBtn) els.readingFreeBtn.classList.toggle('active', state.readingMode === 'free');
+    try {
+      localStorage.setItem('tarot108_reading_mode', state.readingMode);
+    } catch (_) {}
+    if (state.view === 'table') {
+      renderTableView();
+    }
   }
 
   function renderTableView() {
@@ -479,6 +708,8 @@
     els.flipAllBtn.hidden = isFree;
     els.flipAllBtn.textContent = allRevealed ? 'เปิดครบทุกใบแล้ว' : 'เปิดทั้งหมด';
     els.flipAllBtn.disabled = allRevealed;
+
+    renderSpreadVariantBar();
 
     els.tableGrid.className = `table-grid ${getSpreadClass()}`;
     els.tableGrid.innerHTML = '';
@@ -540,6 +771,28 @@
     }
 
     slot.appendChild(inner);
+
+    const posInfo = getCardPositionInfo(index);
+    if (posInfo) {
+      if (posInfo.isSummary) slot.classList.add('is-summary-slot');
+      const posBox = document.createElement('div');
+      posBox.className = 'card-pos-box';
+
+      const posTitle = document.createElement('div');
+      posTitle.className = 'card-pos-title';
+      posTitle.textContent = posInfo.title;
+      posBox.appendChild(posTitle);
+
+      if (posInfo.desc) {
+        const posDesc = document.createElement('div');
+        posDesc.className = 'card-pos-desc';
+        posDesc.textContent = posInfo.desc;
+        posBox.appendChild(posDesc);
+      }
+
+      slot.appendChild(posBox);
+    }
+
     slot.appendChild(meta);
 
     slot.addEventListener('click', () => {
@@ -692,8 +945,20 @@
     const card = state.drawn[state.lightboxIndex];
     if (!card) return;
 
+    const posInfo = getCardPositionInfo(state.lightboxIndex);
+    const posText = posInfo ? ` • ${posInfo.title}` : '';
     const revText = card.reversed ? ' • กลับหัว' : '';
-    els.lightboxTitle.textContent = `ลำดับที่ #${card.drawnOrder}${revText}`;
+    els.lightboxTitle.textContent = `ลำดับที่ #${card.drawnOrder}${posText}${revText}`;
+
+    if (els.lightboxDesc) {
+      if (posInfo && posInfo.desc) {
+        els.lightboxDesc.textContent = posInfo.desc;
+        els.lightboxDesc.hidden = false;
+      } else {
+        els.lightboxDesc.textContent = '';
+        els.lightboxDesc.hidden = true;
+      }
+    }
 
     const revealedCount = state.drawn.filter((c) => c.revealed).length;
     els.lightboxPrev.hidden = revealedCount <= 1;
@@ -729,6 +994,10 @@
     // ตั้งค่ารูปแบบการจับไพ่ (กางทั้งสำรับ 9x12 / กองเดียว)
     if (els.styleGridBtn) els.styleGridBtn.addEventListener('click', () => setDrawStyle('grid'));
     if (els.styleStackBtn) els.styleStackBtn.addEventListener('click', () => setDrawStyle('stack'));
+
+    // ตั้งค่ารูปแบบการอ่านไพ่ (มีผังกำกับ / อ่านอิสระ)
+    if (els.readingGuidedBtn) els.readingGuidedBtn.addEventListener('click', () => setReadingMode('guided'));
+    if (els.readingFreeBtn) els.readingFreeBtn.addEventListener('click', () => setReadingMode('free'));
 
     // ตั้งค่า Checkbox เลือกโหมดที่ใช้บ่อย 3 โหมด
     if (els.favModesChecks) {
@@ -1057,6 +1326,9 @@
     els.modeGrid = document.getElementById('modeGrid');
     els.reversedToggle = document.getElementById('reversedToggle');
     els.orderToggle = document.getElementById('orderToggle');
+    els.readingGuidedBtn = document.getElementById('readingGuidedBtn');
+    els.readingFreeBtn = document.getElementById('readingFreeBtn');
+    els.spreadVariantBar = document.getElementById('spreadVariantBar');
     els.liteModeToggle = document.getElementById('liteModeToggle');
     els.shuffleBtn = document.getElementById('shuffleBtn');
     els.startBtn = document.getElementById('startBtn');
@@ -1091,6 +1363,7 @@
 
     els.lightbox = document.getElementById('lightbox');
     els.lightboxTitle = document.getElementById('lightboxTitle');
+    els.lightboxDesc = document.getElementById('lightboxDesc');
     els.lightboxClose = document.getElementById('lightboxClose');
     els.lightboxStage = document.getElementById('lightboxStage');
     els.lightboxCanvasWrap = document.getElementById('lightboxCanvasWrap');
@@ -1112,6 +1385,17 @@
       if (rev === '1' || rev === '0') state.allowReversed = rev === '1';
       const ord = localStorage.getItem('tarot108_order_badge');
       if (ord === '1' || ord === '0') state.showOrderBadge = ord === '1';
+
+      const rMode = localStorage.getItem('tarot108_reading_mode');
+      if (rMode === 'guided' || rMode === 'free') state.readingMode = rMode;
+
+      const vRaw = localStorage.getItem('tarot108_spread_variants');
+      if (vRaw) {
+        const parsedV = JSON.parse(vRaw);
+        if (parsedV && typeof parsedV === 'object') {
+          state.spreadVariantByCount = Object.assign({}, state.spreadVariantByCount, parsedV);
+        }
+      }
 
       const lite = localStorage.getItem('tarot108_lite_mode');
       if (lite === '1' || lite === '0') state.liteMode = lite === '1';
@@ -1136,6 +1420,7 @@
 
     setTheme(savedTheme);
     setDrawStyle(state.drawStyle);
+    setReadingMode(state.readingMode);
 
     loadCardIndex(config);
     getAvailableCardIds(config).then((ids) => {

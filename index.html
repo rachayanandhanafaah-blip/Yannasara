@@ -21,7 +21,7 @@
     href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@600;700&family=Sarabun:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./assets/css/style.css?v=16" />
+  <link rel="stylesheet" href="./assets/css/style.css?v=18" />
 </head>
 <body>
   <header class="app-header">
@@ -153,6 +153,7 @@
 
       <p class="table-tip">แตะที่ไพ่เพื่อพลิกเปิด • แตะไพ่ที่เปิดแล้วเพื่อขยายดูรายละเอียดเต็มจอ</p>
 
+      <div id="spreadVariantBar" class="spread-variant-bar" hidden></div>
       <div id="tableGrid" class="table-grid"></div>
     </section>
   </main>
@@ -175,6 +176,15 @@
           </div>
         </div>
 
+        <!-- 1.5 เลือกรูปแบบการอ่านไพ่ -->
+        <div class="settings-group">
+          <p class="section-label">รูปแบบการอ่านไพ่</p>
+          <div class="segmented">
+            <button id="readingGuidedBtn" type="button" class="seg-btn active">มีผังกำกับ</button>
+            <button id="readingFreeBtn" type="button" class="seg-btn">อ่านอิสระ</button>
+          </div>
+        </div>
+
         <hr class="modal-divider" />
 
         <!-- 2. เลือกโหมดจับไพ่ที่ใช้บ่อย 3 โหมด + กำหนดเอง 1 โหมด -->
@@ -186,6 +196,7 @@
             <label class="check-chip"><input type="checkbox" value="5" /> <span>5 ใบ</span></label>
             <label class="check-chip"><input type="checkbox" value="7" /> <span>7 ใบ</span></label>
             <label class="check-chip"><input type="checkbox" value="10" /> <span>10 ใบ</span></label>
+            <label class="check-chip"><input type="checkbox" value="11" /> <span>11 ใบ</span></label>
             <label class="check-chip"><input type="checkbox" value="12" /> <span>12 ใบ</span></label>
           </div>
 
@@ -229,7 +240,10 @@
   <!-- โหมดขยายดูภาพเต็มจอ (Lightbox) -->
   <div id="lightbox" class="lightbox" hidden role="dialog" aria-modal="true">
     <div class="lightbox-top">
-      <div id="lightboxTitle" class="lightbox-title">ลำดับที่ #1</div>
+      <div class="lightbox-head">
+        <div id="lightboxTitle" class="lightbox-title">ลำดับที่ #1</div>
+        <div id="lightboxDesc" class="lightbox-desc" hidden></div>
+      </div>
       <button id="lightboxClose" type="button" class="ghost-btn">ปิด ✕</button>
     </div>
 
@@ -253,7 +267,7 @@
   <script src="./assets/js/shuffle.js?v=10"></script>
   <script src="./assets/js/protection.js?v=10"></script>
   <script src="./assets/js/renderer.js?v=12"></script>
-  <script src="./assets/js/app.js?v=15"></script>
+  <script src="./assets/js/app.js?v=18"></script>
   <script src="./assets/js/updater.js?v=13"></script>
 </body>
 </html>

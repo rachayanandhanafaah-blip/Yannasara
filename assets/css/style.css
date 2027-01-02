@@ -630,15 +630,133 @@ button {
   }
 }
 
-.table-grid.spread-12 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+/* ผัง 11 ใบ: เรือนชะตาไทย 3 แถว (แถว 1: 5 ใบ, แถว 2: 5 ใบ, แถว 3: ใบสรุป 1 ใบตรงกลาง) */
+.table-grid.spread-11 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px 6px;
   max-width: 960px;
   margin: 0 auto;
 }
-@media (min-width: 760px) {
-  .table-grid.spread-12 {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+.table-grid.spread-11 .card-slot:nth-child(11) {
+  grid-column: 3 / 4;
+}
+@media (min-width: 640px) {
+  .table-grid.spread-11 {
+    gap: 16px 12px;
   }
+}
+
+/* ผัง 12 ใบ: 12 เรือนชะตาไทย 3 แถว × 4 ใบ */
+.table-grid.spread-12 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 7px;
+  max-width: 960px;
+  margin: 0 auto;
+}
+@media (min-width: 640px) {
+  .table-grid.spread-12 {
+    gap: 16px 14px;
+  }
+}
+
+/* ป้ายคำอธิบายตำแหน่งไพ่ใต้แต่ละใบ */
+.card-pos-box {
+  margin-top: 6px;
+  text-align: center;
+  line-height: 1.28;
+  padding: 0 2px;
+}
+
+.card-pos-title {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--accent);
+  word-break: break-word;
+}
+
+.card-pos-desc {
+  margin-top: 2px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ผัง 11 และ 12 ใบที่มี 4-5 คอลัมน์ต่อแถว: แสดงชื่อตำแหน่งสั้นคมชัด (คำอธิบายเต็มแสดงตอนแตะขยายดู) */
+.spread-11 .card-pos-title,
+.spread-12 .card-pos-title {
+  font-size: 0.76rem;
+}
+
+.spread-11 .card-pos-desc,
+.spread-12 .card-pos-desc {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .spread-11 .card-pos-title,
+  .spread-12 .card-pos-title {
+    font-size: 0.88rem;
+  }
+
+  .spread-11 .card-pos-desc,
+  .spread-12 .card-pos-desc {
+    display: -webkit-box;
+  }
+}
+
+/* ไฮไลต์ใบสรุปของผัง 11 ใบเล็กน้อย */
+.card-slot.is-summary-slot .card-face {
+  border-color: var(--accent);
+}
+
+.card-slot.is-summary-slot .card-pos-title {
+  font-weight: 700;
+}
+
+/* แถบสลับผังย่อยบนหน้าโต๊ะไพ่ (สำหรับโหมด 3, 5, 7 ใบ) */
+.spread-variant-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 auto 14px;
+  max-width: 720px;
+}
+
+.variant-pill {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.variant-pill.active {
+  background: var(--accent);
+  color: #161006;
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
+/* หัวข้อและคำอธิบายตำแหน่งในหน้าขยายเต็มจอ (Lightbox) */
+.lightbox-head {
+  text-align: center;
+  padding: 0 12px;
+}
+
+.lightbox-desc {
+  margin-top: 4px;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  line-height: 1.35;
 }
 
 .table-grid.spread-free {
