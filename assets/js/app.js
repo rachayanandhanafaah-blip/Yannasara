@@ -321,6 +321,7 @@
 
   function switchView(nextView) {
     state.view = nextView;
+    document.documentElement.setAttribute('data-view', nextView);
     document.body.style.overflow = '';
     els.setupView.hidden = nextView !== 'setup';
     els.gridPickView.hidden = nextView !== 'grid';
@@ -1131,16 +1132,16 @@
       });
     }
 
-    // ตั้งค่า Checkbox เลือกโหมดที่ใช้บ่อย สูงสุด 5 โหมด รวมกำหนดเองและจับไปเรื่อย (แก้เฉพาะใน draft)
+    // ตั้งค่า Checkbox เลือกโหมดที่ใช้บ่อย สูงสุด 6 โหมด รวมกำหนดเองและจับไปเรื่อย (แก้เฉพาะใน draft)
     if (els.favModesChecks) {
       const inputs = Array.from(els.favModesChecks.querySelectorAll('input[type="checkbox"]'));
       inputs.forEach((cb) => {
         cb.addEventListener('change', () => {
           if (!settingsDraft) return;
           const checked = inputs.filter((i) => i.checked).map((i) => i.value);
-          if (checked.length > 5) {
+          if (checked.length > 6) {
             cb.checked = false;
-            showToast('เลือกได้สูงสุด 5 โหมด กรุณายกเลิกโหมดเดิมก่อน');
+            showToast('เลือกได้สูงสุด 6 โหมด กรุณายกเลิกโหมดเดิมก่อน');
             return;
           }
           if (checked.length === 0) {
@@ -1402,6 +1403,7 @@
 
   function init() {
     document.documentElement.setAttribute('data-os', detectPlatformOS());
+    document.documentElement.setAttribute('data-view', 'setup');
     initProtection();
     lockAppViewportZoom();
 
@@ -1523,7 +1525,7 @@
       const favRaw = localStorage.getItem('tarot108_fav_modes');
       if (favRaw) {
         const parsed = JSON.parse(favRaw);
-        if (Array.isArray(parsed) && parsed.length >= 1 && parsed.length <= 5) {
+        if (Array.isArray(parsed) && parsed.length >= 1 && parsed.length <= 6) {
           state.favModes = parsed;
         }
       }

@@ -7,6 +7,7 @@
 (function () {
   const imageCache = new Map();
   let cardIndexPromise = null;
+  let liveGithubIndexPromise = null;
 
   function loadImage(url) {
     if (!url) return Promise.resolve(null);
@@ -108,21 +109,40 @@
       .sort((a, b) => a - b);
   }
 
+  function getLiveGithubIndexOnce() {
+    if (!liveGithubIndexPromise) {
+      liveGithubIndexPromise = fetchGithubCardsIndex();
+    }
+    return liveGithubIndexPromise;
+  }
+
+  function buildCandidateUrls(dir, rawName) {
+    const urls = [];
+    if (typeof rawName === 'string' && rawName.trim()) {
+      const clean = rawName.trim();
+      urls.push(`${dir}/${encodeURIComponent(clean)}`);
+      if (typeof clean.normalize === 'function') {
+        const nfc = clean.normalize('NFC');
+        const nfd = clean.normalize('NFD');
+        if (nfc !== clean) urls.push(`${dir}/${encodeURIComponent(nfc)}`);
+        if (nfd !== clean) urls.push(`${dir}/${encodeURIComponent(nfd)}`);
+      }
+      // รองรับชื่อไฟล์ที่มีเว้นวรรคก่อน .webp ที่ไม่ควรถูก trim ออก
+      if (rawName !== clean) {
+        urls.unshift(`${dir}/${encodeURIComponent(rawName)}`);
+      }
+    }
+    return urls;
+  }
+
   async function loadCardImageWithFallback(config, code) {
     const dir = (config.CARDS_DIR || './assets/cards').replace(/\/+$/, '');
     const ext = (config.IMAGE_EXT || 'webp').replace(/^\.+/, '');
     const index = await loadCardIndex(config);
 
     const candidates = [];
-    if (index && typeof index[code] === 'string' && index[code].trim()) {
-      const rawName = index[code].trim();
-      candidates.push(`${dir}/${encodeURIComponent(rawName)}`);
-      if (typeof rawName.normalize === 'function') {
-        const nfc = rawName.normalize('NFC');
-        const nfd = rawName.normalize('NFD');
-        if (nfc !== rawName) candidates.push(`${dir}/${encodeURIComponent(nfc)}`);
-        if (nfd !== rawName) candidates.push(`${dir}/${encodeURIComponent(nfd)}`);
-      }
+    if (index && typeof index[code] === 'string' && index[code]) {
+      candidates.push(...buildCandidateUrls(dir, index[code]));
     }
     candidates.push(`${dir}/${code}.${ext}`);
 
@@ -133,6 +153,20 @@
       const img = await loadImage(url);
       if (img) return img;
     }
+
+    // ระบบซ่อมตัวเองอัตโนมัติ: ถ้าชื่อใน cards-index.json โหลดไม่เจอ ให้เช็กชื่อไฟล์จริงจาก GitHub แล้วลองโหลดซ้ำ
+    const liveMap = await getLiveGithubIndexOnce();
+    if (liveMap && typeof liveMap[code] === 'string' && liveMap[code]) {
+      if (index) index[code] = liveMap[code];
+      const liveCandidates = buildCandidateUrls(dir, liveMap[code]);
+      for (const url of liveCandidates) {
+        if (seen.has(url)) continue;
+        seen.add(url);
+        const img = await loadImage(url);
+        if (img) return img;
+      }
+    }
+
     return null;
   }
 
