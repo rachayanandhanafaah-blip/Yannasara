@@ -1444,6 +1444,7 @@ html[data-os='ios'][data-view='setup'] .app-header {
 }
 
 html[data-os='ios'][data-view='setup'] .app-main {
+  width: 100%;
   flex: 1;
   min-height: 0;
   overflow: hidden;
@@ -1454,6 +1455,7 @@ html[data-os='ios'][data-view='setup'] .app-main {
 }
 
 [data-os='ios'] #setupView:not([hidden]) {
+  width: 100%;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -1461,6 +1463,7 @@ html[data-os='ios'][data-view='setup'] .app-main {
 }
 
 [data-os='ios'] .setup-layout {
+  width: 100%;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -1569,6 +1572,7 @@ html[data-os='ios'][data-view='grid'] .app-header {
 }
 
 html[data-os='ios'][data-view='grid'] .app-main {
+  width: 100%;
   flex: 1;
   min-height: 0;
   overflow: hidden;
@@ -1579,6 +1583,7 @@ html[data-os='ios'][data-view='grid'] .app-main {
 }
 
 [data-os='ios'] .grid-pick-view:not([hidden]) {
+  width: 100%;
   flex: 1;
   min-height: 0;
   padding-bottom: 0;
