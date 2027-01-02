@@ -10,8 +10,8 @@
   --gold-strong: #f2d48f;
   --gold-ink: #0a162b;
   --shadow-card: 0 12px 28px rgba(2, 7, 18, 0.55);
-  --card-back-url: url('../cards/back.webp?v5');
-  --card-back-thumb-url: url('../cards/back-thumb.webp?v13');
+  --card-back-url: url('../cards/back.webp?v6');
+  --card-back-thumb-url: url('../cards/back-thumb.webp?v14');
   --radius-card: 12px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -1425,28 +1425,59 @@ button {
 }
 
 /* ==================== แยกระยะขอบล่างระหว่าง iPhone (iOS) กับ Android ==================== */
-/* ฝั่ง iPhone: จัดหน้าแรกให้เต็มความสูงจออย่างสมดุล (ไม่ว่าจะแสดง 3, 4 หรือ 5 โหมด) และกดแถบปุ่มล่างชิดเหนือขีด Home Indicator */
+/* ฝั่ง iPhone หน้าแรก: ฟิตพอดี 1 หน้าจอเป๊ะ (100dvh) ไม่ให้เลื่อนได้ และยืดหดกองไพ่อัตโนมัติตามจำนวนโหมด */
+html[data-os='ios'][data-view='setup'],
+html[data-os='ios'][data-view='setup'] body {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+
+html[data-os='ios'][data-view='setup'] body {
+  display: flex;
+  flex-direction: column;
+}
+
+html[data-os='ios'][data-view='setup'] .app-header {
+  flex-shrink: 0;
+}
+
+html[data-os='ios'][data-view='setup'] .app-main {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding-top: 8px;
+  padding-bottom: max(12px, calc(var(--safe-bottom) - 10px));
+}
+
 [data-os='ios'] #setupView:not([hidden]) {
-  min-height: calc(100dvh - 116px - var(--safe-top));
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
 }
 
 [data-os='ios'] .setup-layout {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 18px;
-  padding-top: 8px;
-  padding-bottom: max(6px, calc(var(--safe-bottom) - 18px));
+  gap: 10px;
 }
 
 [data-os='ios'] .deck-preview-col {
   position: relative;
   isolation: isolate;
-  margin: auto 0;
-  padding: 10px 0 4px;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 0;
 }
 
 /* รัศมีแสงทองนวลๆ ด้านหลังกองไพ่ (Pure CSS radial-gradient เบาเครื่อง 60fps) */
@@ -1455,13 +1486,13 @@ button {
   position: absolute;
   top: 44%;
   left: 50%;
-  width: min(350px, 90vw);
-  height: min(350px, 90vw);
+  width: min(320px, 84vw);
+  height: min(320px, 84vw);
   transform: translate(-50%, -50%);
   background: radial-gradient(
     circle,
-    rgba(223, 184, 102, 0.24) 0%,
-    rgba(223, 184, 102, 0.08) 42%,
+    rgba(223, 184, 102, 0.22) 0%,
+    rgba(223, 184, 102, 0.07) 42%,
     transparent 70%
   );
   pointer-events: none;
@@ -1471,14 +1502,17 @@ button {
 [data-theme='light'][data-os='ios'] .deck-preview-col::before {
   background: radial-gradient(
     circle,
-    rgba(185, 139, 52, 0.2) 0%,
-    rgba(185, 139, 52, 0.06) 44%,
+    rgba(185, 139, 52, 0.18) 0%,
+    rgba(185, 139, 52, 0.05) 44%,
     transparent 70%
   );
 }
 
 [data-os='ios'] .deck-stack {
-  width: clamp(168px, 26.5dvh, 236px);
+  height: clamp(210px, calc(100% - 76px), 336px);
+  width: auto;
+  max-width: 58vw;
+  aspect-ratio: 2 / 3;
   border: 1px solid var(--border-strong);
   box-shadow:
     0 18px 36px rgba(2, 7, 18, 0.6),
@@ -1506,8 +1540,9 @@ button {
 }
 
 [data-os='ios'] .setup-panel {
+  flex-shrink: 0;
   width: 100%;
-  margin-top: auto;
+  margin-top: 0;
 }
 
 [data-os='ios'] .bottom-dock {

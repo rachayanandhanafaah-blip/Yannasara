@@ -17,7 +17,7 @@ window.DECK_CONFIG = {
 
   // โฟลเดอร์และไฟล์ภาพหลังไพ่
   CARDS_DIR: './assets/cards',
-  BACK_IMAGE: './assets/cards/back.webp',             // หลังไพ่โหมดมืด (กรมท่าเข้ม–ทอง)
+  BACK_IMAGE: './assets/cards/back.webp?v6',          // หลังไพ่โหมดมืด (กรมท่าเข้มเรียบ–บัวทองมินิมอล)
   BACK_IMAGE_LIGHT: './assets/cards/back-light.webp', // หลังไพ่โหมดสว่าง (ขาวงาช้าง–เบญจรงค์)
   IMAGE_EXT: 'webp',
 
